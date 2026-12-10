@@ -64,6 +64,8 @@
     "@jsverse/transloco": "^8.4.0",
     "@jsverse/transloco-locale": "^8.4.0",
     "@jsverse/transloco-persist-lang": "^8.4.0",
+    "@neon/config": "^1.14.19",
+    "@neon/env": "^2.1.22",
     "@tailwindcss/postcss": "^4.3.3",
     "postcss": "^8.5.30",
     "rxjs": "~7.8.0",

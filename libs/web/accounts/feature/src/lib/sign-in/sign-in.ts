@@ -8,10 +8,11 @@ import {
 } from '@recip-e-book/web-accounts-data-access';
 import { LabeledField } from '@recip-e-book/web-shared-ui';
 import {
+  AccountFailure,
   Credentials,
   emptyCredentials,
-  isStatus,
   signInSchema,
+  toAccountFailure,
 } from '../account-form';
 
 @Component({
@@ -29,7 +30,7 @@ export class SignIn {
 
   // Not submission errors: those block submit() until a value changes, so a plain retry
   // would do nothing.
-  protected readonly failure = signal<'refused' | 'unavailable' | null>(null);
+  protected readonly failure = signal<AccountFailure | null>(null);
 
   private readonly credentials = signal<Credentials>(emptyCredentials());
   protected readonly signInForm = form(this.credentials, signInSchema, {
@@ -39,7 +40,7 @@ export class SignIn {
         try {
           await this.session.signIn(this.credentials());
         } catch (error) {
-          this.failure.set(isStatus(error, 401) ? 'refused' : 'unavailable');
+          this.failure.set(toAccountFailure(error));
           return undefined;
         }
         await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));

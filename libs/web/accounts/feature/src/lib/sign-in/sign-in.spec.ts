@@ -17,6 +17,7 @@ const translations = {
   accounts: {
     email: 'Email',
     password: 'Password',
+    tooManyAttempts: 'Too many attempts',
     signIn: {
       heading: 'Sign in',
       submit: 'Sign in',
@@ -135,6 +136,18 @@ describe('SignIn', () => {
     });
 
     await alertText('Refused');
+  });
+
+  it('says to wait on a 429', async () => {
+    await setup();
+
+    await submit();
+    (await requestTo('/api/auth/login')).flush(null, {
+      status: 429,
+      statusText: 'Too Many Requests',
+    });
+
+    await alertText('Too many attempts');
   });
 
   it('can retry after a server failure, without changing a value', async () => {

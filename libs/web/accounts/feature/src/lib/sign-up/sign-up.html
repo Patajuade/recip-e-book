@@ -32,9 +32,15 @@
         {{ t('accounts.signUp.passwordHint') }}
       </p>
 
-      @if (failed()) {
+      @if (failure(); as kind) {
         <p role="alert" class="alert-error p-3 text-sm">
-          {{ t('accounts.signUp.unavailable') }}
+          {{
+            t(
+              kind === 'tooManyAttempts'
+                ? 'accounts.tooManyAttempts'
+                : 'accounts.signUp.unavailable'
+            )
+          }}
         </p>
       }
 

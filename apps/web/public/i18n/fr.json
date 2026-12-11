@@ -7,6 +7,7 @@
   "accounts": {
     "email": "Email",
     "password": "Mot de passe",
+    "tooManyAttempts": "Trop de tentatives. Attends une minute et réessaie.",
     "menu": {
       "signIn": "Se connecter",
       "signOut": "Se déconnecter"

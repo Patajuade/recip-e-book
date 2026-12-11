@@ -24,6 +24,9 @@
   <data name="The request could not be verified. Reload the page and try again." xml:space="preserve">
     <value>La requête n'a pas pu être vérifiée. Recharge la page et réessaie.</value>
   </data>
+  <data name="Too many attempts. Wait a minute and try again." xml:space="preserve">
+    <value>Trop de tentatives. Attends une minute et réessaie.</value>
+  </data>
   <data name="Wrong email or password, or too many attempts. Try again in a few minutes." xml:space="preserve">
     <value>Email ou mot de passe incorrect, ou trop de tentatives. Réessaie dans quelques minutes.</value>
   </data>

@@ -27,6 +27,8 @@ public sealed class RecipeBookApiFactory : WebApplicationFactory<Program>
     {
         // Program.cs requires a connection string; on CI there are no user secrets to give one.
         builder.UseSetting("ConnectionStrings:RecipEBook", _connectionString);
+        // All the tests share one client address; AttemptsLimitTests sets its own limit.
+        builder.UseSetting("Accounts:AttemptsPerMinute", "1000");
 
         builder.ConfigureServices(services =>
         {

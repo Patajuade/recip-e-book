@@ -5,10 +5,12 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { AccountSession } from '@recip-e-book/web-accounts-data-access';
 import { LabeledField } from '@recip-e-book/web-shared-ui';
 import {
+  AccountFailure,
   Credentials,
   emptyCredentials,
   isStatus,
   signUpSchema,
+  toAccountFailure,
   toCredentialErrors,
 } from '../account-form';
 
@@ -24,13 +26,13 @@ export class SignUp {
 
   // A failure that isn't about a field. Not a submission error: those block submit() until a
   // value changes, so a plain retry would do nothing.
-  protected readonly failed = signal(false);
+  protected readonly failure = signal<AccountFailure | null>(null);
 
   private readonly credentials = signal<Credentials>(emptyCredentials());
   protected readonly signUpForm = form(this.credentials, signUpSchema, {
     submission: {
       action: async (signUpForm) => {
-        this.failed.set(false);
+        this.failure.set(null);
         try {
           await this.session.signUp(this.credentials());
         } catch (error) {
@@ -40,7 +42,9 @@ export class SignUp {
             return undefined;
           }
           const fieldErrors = toCredentialErrors(error, signUpForm);
-          this.failed.set(fieldErrors.length === 0);
+          if (fieldErrors.length === 0) {
+            this.failure.set(toAccountFailure(error));
+          }
           return fieldErrors;
         }
         await this.router.navigateByUrl('/recipes');

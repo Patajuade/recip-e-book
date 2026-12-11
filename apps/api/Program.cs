@@ -95,6 +95,7 @@ if (servesWebApp)
     app.UseStaticFiles(webAppFiles);
 }
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthChecks("/health");

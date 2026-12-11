@@ -11,6 +11,16 @@ on:
       commit:
         type: string
         required: true
+    # Their values come from the GitHub environment; `required` fails a caller that forgets one.
+    secrets:
+      AZURE_CLIENT_ID:
+        required: true
+      AZURE_TENANT_ID:
+        required: true
+      AZURE_SUBSCRIPTION_ID:
+        required: true
+      MIGRATIONS_CONNECTION_STRING:
+        required: true
 
 jobs:
   deploy:

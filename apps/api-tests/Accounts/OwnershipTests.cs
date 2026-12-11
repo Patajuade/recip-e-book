@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using RecipEBook.Api.Common;
 using RecipEBook.Api.Domain;
+using RecipEBook.Api.Features.MealPlan;
 using RecipEBook.Api.Features.Recipes;
 using RecipEBook.Api.Features.ShoppingLists;
 using RecipEBook.Api.Infrastructure.Persistence;
@@ -115,6 +116,46 @@ public partial class OwnershipTests(RecipeBookApiFactory factory) : IClassFixtur
     }
 
     [Fact]
+    public async Task MealPlan_OfAnotherUser_CantBeReadOrChanged()
+    {
+        List<ListMealMoments.MealMomentSummary> moments = await TestMealPlan.MomentsAsync(_alice);
+        Guid entryId = await TestMealPlan.AddAsync(
+            _alice, new PlanEntryInput(TestMealPlan.Monday, moments[0].Id, Name: "porridge"));
+
+        HttpResponseMessage[] responses =
+        [
+            await _bob.PutAsJsonAsync($"/api/meal-moments/{moments[0].Id}", new MealMomentInput("Taken")),
+            await _bob.DeleteAsync($"/api/meal-moments/{moments[0].Id}"),
+            await _bob.PutAsJsonAsync($"/api/plan-entries/{entryId}", new PlanEntryInput(TestMealPlan.Monday, Name: "cake")),
+            await _bob.DeleteAsync($"/api/plan-entries/{entryId}"),
+        ];
+        HttpResponseMessage order = await _bob.PutAsJsonAsync(
+            "/api/meal-moments/order", new MealMomentOrderInput([.. moments.Select(m => m.Id).Reverse()]));
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.NotFound, response.StatusCode));
+        Assert.Equal(HttpStatusCode.BadRequest, order.StatusCode);
+        Assert.Empty(await TestMealPlan.WeekAsync(_bob));
+        Assert.Equal(moments, await TestMealPlan.MomentsAsync(_alice));
+        Assert.Equal("porridge", Assert.Single(await TestMealPlan.WeekAsync(_alice)).Name);
+    }
+
+    [Fact]
+    public async Task AnotherUsersRecipeOrMoment_CantBePlanned()
+    {
+        Guid recipe = await TestRecipes.CreateAsync(_alice, TestRecipes.Valid("Alice's secret"));
+        Guid moment = (await TestMealPlan.MomentsAsync(_alice))[0].Id;
+
+        HttpResponseMessage withRecipe = await _bob.PostAsJsonAsync(
+            "/api/plan-entries", new PlanEntryInput(TestMealPlan.Monday, RecipeId: recipe, Servings: 2));
+        HttpResponseMessage withMoment = await _bob.PostAsJsonAsync(
+            "/api/plan-entries", new PlanEntryInput(TestMealPlan.Monday, moment, Name: "apple"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, withRecipe.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, withMoment.StatusCode);
+        Assert.Empty(await TestMealPlan.WeekAsync(_bob));
+    }
+
+    [Fact]
     public async Task EveryApiEndpoint_ButTheAccountsOnes_RequiresSigningIn()
     {
         HttpClient visitor = TestAccounts.Browser(factory);
@@ -128,8 +169,8 @@ public partial class OwnershipTests(RecipeBookApiFactory factory) : IClassFixtur
                     .Select(method => (method, e.RoutePattern.RawText!))),
         ];
 
-        // Recipes (5), tags (1) and shopping lists (10): a new endpoint is checked as well.
-        Assert.True(endpoints.Count >= 16, $"Only {endpoints.Count} endpoints found.");
+        // Recipes (5), tags (1), shopping lists (10) and meal plan (9): a new endpoint is checked as well.
+        Assert.True(endpoints.Count >= 25, $"Only {endpoints.Count} endpoints found.");
         foreach ((string method, string route) in endpoints)
         {
             using HttpRequestMessage request = new(new HttpMethod(method), RouteParameter().Replace(route, Guid.NewGuid().ToString()));

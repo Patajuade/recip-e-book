@@ -158,15 +158,15 @@ flowchart TB
     code -->|git push| repo --> actions -->|green on main| ghcr
   end
 
-  subgraph run["Run: production"]
+  subgraph run["Run: development, then production"]
     direction LR
     user["Browser or<br/>installed PWA"]
-    app["Azure Container Apps, France Central<br/>HTTPS ingress, container on port 8080:<br/>ASP.NET Core API + Angular build"]
-    neon[("Neon PostgreSQL 18<br/>Frankfurt")]
+    app["Azure Container Apps, France Central<br/>two apps: development, production<br/>HTTPS ingress, container on port 8080:<br/>ASP.NET Core API + Angular build"]
+    neon[("Neon PostgreSQL 18, Frankfurt<br/>one project per environment")]
     user -->|HTTPS| app -->|pooled connection string,<br/>stored as a secret| neon
   end
 
-  build -->|"az containerapp update: run the new image<br/>dotnet ef database update: migrations, direct connection"| run
+  build -->|"az containerapp update: main to development,<br/>then the same image to production<br/>dotnet ef database update: migrations, direct connection"| run
 ```
 
 ### Inside the app
@@ -472,7 +472,7 @@ Added on 2026-10-25 at the developer's request, with phases 13 and 14.
 Added on 2026-10-30 at the developer's request, to do **after user accounts** (#53).
 
 - **Hosting and production database**: #91 (done: PostgreSQL) and #60 (done: Azure Container Apps for the app, Neon for PostgreSQL; live at https://recip-e-book.purpledesert-21afd489.francecentral.azurecontainerapps.io).
-- **Two environments** (#183): development and production, each with its own database. Development data and accounts never reach production. Which branch or tag feeds each environment is decided when starting.
+- **Two environments** (#183, done): development and production, each with its own database. Development data and accounts never reach production. `main` feeds development; production gets the same image, on demand.
 - **Automatic deployment** (#184): a GitHub Actions workflow deploys once CI is green. Each environment has its own GitHub environment and secrets. Migrations are applied on each deployment, and the app is served over HTTPS.
 - **Validation**: the production app runs on its own, without the development PC. A change reaches development, then production, without a manual step on the server. The phase 11 phone validation is done on production.
 
@@ -638,6 +638,12 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
   - **First deployment (2026-12-10), with the Azure CLI:** resource group, environment and app `recip-e-book` in France Central, next to the Neon database in Frankfurt. The environment has workload profiles with only the Consumption profile (no Dedicated profile, so no plan management fee, [billing](https://learn.microsoft.com/en-us/azure/container-apps/billing)) and keeps no logs (`azure-monitor` destination without diagnostic settings, so no Log Analytics workspace to pay for; the live log stream still works). The app: 0.5 vCPU and 1 GiB, 0 to 2 replicas (a burst of requests can't use more than two replicas of the free grant), external HTTPS ingress on port 8080 without insecure connections, the pooled connection string as the `db-connection` secret referenced by `ConnectionStrings__RecipEBook`. The first account was created with `Accounts__RegistrationOpen=true`, then the variable was removed (new revision; the session endpoint reports registration closed).
   - **Two portal traps**, the reason the first attempt was deleted: although France Central was selected, the resource group, the environment and the app all landed in Australia East, a quarter of a second away from the database (cause not found: check the region of each resource after creating it), and the portal writes its default health probes into the app with the target port of the moment: created with 8000, the probes stayed on 8000 after the ingress moved to 8080, so every replica was killed as "Container crashing" with an empty console log. Created with the CLI, the app has no stored probes and gets the defaults on the ingress port ([health probes](https://learn.microsoft.com/en-us/azure/container-apps/health-probes)).
   - At start-up the logs show `Cannot load library libgssapi_krb5.so.2`: Npgsql looks for Kerberos (GSSAPI) support, which the `aspnet` image doesn't include and the app doesn't use; the connection goes on with a password.
+- 2026-12-11 — **Two environments: development and production** (#183, developer's choices).
+  - **What feeds them:** `main` feeds development; production gets **the same image**, already tried in development, when the developer decides (promotion, automated in #184). No `develop` branch: one branch to merge into, and production never runs an image built differently from the one tested.
+  - **Development app:** `recip-e-book-dev` in the same Container Apps environment as production (Consumption profile, 0 to 2 replicas, the same free grant), at https://recip-e-book-dev.purpledesert-21afd489.francecentral.azurecontainerapps.io. It runs with `ASPNETCORE_ENVIRONMENT=Staging`, one of the names the framework provides ([environments](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments)): the API only checks `IsDevelopment()`, so Staging behaves like production (no demo seed, no OpenAPI or Scalar pages, HSTS). `Development` stays the local machine.
+  - **Development database:** a second Neon project, `recip-e-book-dev` (Frankfurt, PostgreSQL 18), rather than a branch of the production project. A normal branch copies its parent's data, so production accounts would reach development; a schema-only branch copies no rows but is in Beta and would need an exception to the 7-day expiry of `neon.ts`. A separate project has its own credentials: the development secret opens nothing in production. Its migrations were applied as `Staging` (0 recipes afterwards: no seed). Locally, its strings are `DEV_DATABASE_URL` (pooled) and `DEV_DATABASE_URL_UNPOOLED` (direct) in `.env`; `neon.ts` and `.neon` still point at the production project.
+  - **Same build everywhere:** both environments serve the production Angular build from the same image, service worker included (#58). Each origin is a separate PWA install. Nothing secret is in the Angular build.
+  - **Accounts:** separate in each database; development sign-up is opened and closed like production's.
 - 2026-12-11 — **Architecture diagrams and the production URL in the README** (#210, developer's request). Two [Mermaid](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) diagrams in §4, which GitHub renders from the text, so they stay versioned and editable: the path from the code to production (build band, then run band) and the inside of the app (Angular libs, API, database). The two bands are linked to each other rather than node to node, because "if any of a subgraph's nodes are linked to the outside, subgraph direction will be ignored" ([Mermaid flowcharts](https://mermaid.js.org/syntax/flowchart.html)), which stacked everything vertically. Checked by rendering both with `@mermaid-js/mermaid-cli`, outside the repository. The production URL is under the title and in §1, with sign-up closed: accounts on request through the GitHub profile.
 - 2026-12-10 — **ASP.NET Core 10.0.16 before the first deployment** (#207). The build reported [GHSA-47j5-f64q-w7xc](https://github.com/advisories/GHSA-47j5-f64q-w7xc) (CVE-2026-136581, denial of service, medium), published that day: the ASP.NET Core runtime and the Identity packages from 10.0.0 to 10.0.15. The Microsoft packages of the API and the tests and the `dotnet-ef` tool go to 10.0.16, and `dotnet list package --vulnerable --include-transitive` finds nothing left. The runtime comes from the `aspnet:10.0` image, a tag that follows the patches: an image built after the fix runs 10.0.16 (checked with `dotnet --list-runtimes` inside it). So a security patch of the runtime needs a rebuild, not a code change; the Image workflow builds without a cache, so it always gets the current base image. The migrations' `ProductVersion` annotations stay at 10.0.13: they record the version that generated them.
 - 2026-10-30 — **Landing page** (#188, scope chosen by the developer: for visitors who aren't signed in, at `/`, done now rather than after accounts). `/` used to redirect to `/recipes`; it now shows what the app is, two links into it (« Ouvrir mes recettes », « Mes listes de courses ») and four features (recipes, cooking mode, shopping lists, phone and offline). Until accounts exist (#53) the links lead straight into the app; with #53 they will lead to signing up / in, and a signed-in user will skip the page. The page lives in the app shell next to `NotFound` (it belongs to no feature scope) and is lazy loaded with `loadComponent`, so `main` doesn't grow (its chunk is 2.3 kB). The header's « Marmite » drawing became an `app-logo` component, shared by the header and the page. The installed PWA keeps opening on the recipes: the manifest's `start_url` is now `./recipes`, and its `id` stays `./`, so browsers treat the new manifest as an update of the installed app, not a new one ([MDN `id`](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/id): "Browsers will treat this new manifest as an update to the existing app because the `id` values match"). Checked in both languages at 390 and 1280 px: one `h1`, headings in order, no horizontal scroll, the main link opens the recipes.
@@ -656,11 +662,12 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
 - Open questions: …
 -->
 
-#### 2026-12-11 — Architecture diagrams
+#### 2026-12-11 — Environments
 
-- In review: #210 two Mermaid diagrams in §4 (from the code to production, inside the app) and the production URL in the README.
-- Learned: Mermaid flowcharts on GitHub, and why a subgraph loses its direction when its nodes link outside it.
-- Next step: the environments (#183) and the automatic deployment (#184).
+- Done: #210 architecture diagrams and the production URL in the README (PR #211).
+- In review: #183 development environment: Neon project `recip-e-book-dev`, Container App `recip-e-book-dev` running as `Staging`, the same image as production.
+- Learned: Mermaid flowcharts on GitHub, and why a subgraph loses its direction when its nodes link outside it; ASP.NET Core environment names; Neon branches copy their parent's data, separate projects don't share anything.
+- Next step: the automatic deployment (#184): `main` to development, promotion of the same image to production, migrations on each deployment.
 
 #### 2026-12-10 — First deployment
 
@@ -961,15 +968,16 @@ docker build -t recip-e-book .                         # the production image: A
 # Run it against the local PostgreSQL: on the compose network, the database host is "postgres". Writes need HTTPS, so locally send X-Forwarded-Proto: https as the ingress would.
 docker run --rm --network recip-e-book_default -p 127.0.0.1:8080:8080 -e "ConnectionStrings__RecipEBook=Host=postgres;Database=<a test database>;Username=postgres;Password=<.env password>" recip-e-book
 
-# Production database (Neon): apply the migrations with the direct (not pooled) connection string, outside Development so without the demo seed (PowerShell; Read-Host keeps it out of the shell history)
-$env:ASPNETCORE_ENVIRONMENT = 'Production'; $env:ConnectionStrings__RecipEBook = Read-Host 'Neon direct connection string'
+# Deployed databases (Neon): apply the migrations with the direct (not pooled) connection string of the target, outside Development so without the demo seed (PowerShell; Read-Host keeps it out of the shell history)
+# Development: project recip-e-book-dev, environment 'Staging'. Production: project recip-e-book, environment 'Production'. Apply to development first.
+$env:ASPNETCORE_ENVIRONMENT = 'Staging'; $env:ConnectionStrings__RecipEBook = Read-Host 'Neon direct connection string'
 dotnet ef database update --project apps/api --configuration Release
 
-# Production app (Azure Container Apps; Azure CLI, after `az login`)
-az containerapp update -n recip-e-book -g recip-e-book --image ghcr.io/patajuade/recip-e-book:<commit sha>   # deploy an image published by the Image workflow (new revision)
-az containerapp update -n recip-e-book -g recip-e-book --set-env-vars Accounts__RegistrationOpen=true        # open sign-up for a new account; close it again with --remove-env-vars Accounts__RegistrationOpen
-az containerapp logs show -n recip-e-book -g recip-e-book --type console --tail 50 --format text            # app logs (--type system: Azure's own events; --follow: live)
-az containerapp revision list -n recip-e-book -g recip-e-book -o table                                     # revisions, their state and traffic
+# Deployed apps (Azure Container Apps; Azure CLI, after `az login`). -n recip-e-book-dev: development; -n recip-e-book: production
+az containerapp update -n recip-e-book-dev -g recip-e-book --image ghcr.io/patajuade/recip-e-book:<commit sha>   # deploy an image published by the Image workflow (new revision); production gets the same tag once tried
+az containerapp update -n recip-e-book -g recip-e-book --set-env-vars Accounts__RegistrationOpen=true            # open sign-up for a new account; close it again with --remove-env-vars Accounts__RegistrationOpen
+az containerapp logs show -n recip-e-book -g recip-e-book --type console --tail 50 --format text                # app logs (--type system: Azure's own events; --follow: live)
+az containerapp revision list -n recip-e-book -g recip-e-book -o table                                         # revisions, their state and traffic
 
 # Backend (EF Core, from the root; the API and `dotnet ef` read the connection string from the user secrets)
 dotnet ef migrations add <Name> --project apps/api --output-dir Infrastructure/Persistence/Migrations  # after a model change

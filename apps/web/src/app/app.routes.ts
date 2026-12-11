@@ -28,6 +28,12 @@ export const appRoutes: Route[] = [
       import('@recip-e-book/web-recipes-feature').then((m) => m.recipesRoutes),
   },
   {
+    path: 'planner',
+    canActivate: [signedInGuard],
+    loadChildren: () =>
+      import('@recip-e-book/web-planner-feature').then((m) => m.plannerRoutes),
+  },
+  {
     path: 'shopping',
     canActivate: [signedInGuard],
     loadChildren: () =>

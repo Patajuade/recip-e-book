@@ -1,0 +1,61 @@
+<div *transloco="let t" class="rounded-lg border border-line bg-surface">
+  <div class="flex items-start">
+    <label
+      class="flex size-11 shrink-0 cursor-pointer items-center justify-center"
+    >
+      <input
+        type="checkbox"
+        class="size-5 accent-accent"
+        [attr.aria-label]="t('planner.entry.eaten', { name: entry().name })"
+        [title]="t('planner.entry.eaten', { name: entry().name })"
+        [checked]="entry().eaten"
+        (change)="eatenToggled.emit()"
+      />
+    </label>
+    <div
+      class="min-w-0 flex-1 py-2.5 pe-2 wrap-break-word"
+      [class.text-fg-muted]="entry().eaten"
+    >
+      @if (entry().recipeId; as recipeId) {
+        <a [routerLink]="['/recipes', recipeId]" class="hover:underline">{{
+          entry().name
+        }}</a>
+      } @else {
+        {{ entry().name }}
+      }
+    </div>
+  </div>
+  <div class="flex items-center justify-end gap-1 ps-3 pe-1 pb-1">
+    <p class="flex-1 text-xs text-fg-muted">
+      @let servings = entry().servings;
+      @let eatenServings = entry().eatenServings;
+      @if (eatenServings !== null) {
+        {{
+          t('planner.entry.eatenServings', {
+            count: eatenServings | translocoDecimal,
+          })
+        }}
+      } @else if (servings !== null) {
+        {{ t('planner.entry.servings', { count: servings }) }}
+      }
+    </p>
+    <button
+      type="button"
+      class="rounded px-2 py-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
+      [attr.aria-label]="t('planner.entry.edit', { name: entry().name })"
+      [title]="t('planner.entry.edit', { name: entry().name })"
+      (click)="editRequested.emit()"
+    >
+      <span aria-hidden="true">✎</span>
+    </button>
+    <button
+      type="button"
+      class="rounded px-2 py-1 text-fg-muted hover:bg-surface-raised hover:text-danger"
+      [attr.aria-label]="t('planner.entry.remove', { name: entry().name })"
+      [title]="t('planner.entry.remove', { name: entry().name })"
+      (click)="removeRequested.emit()"
+    >
+      <span aria-hidden="true">✕</span>
+    </button>
+  </div>
+</div>

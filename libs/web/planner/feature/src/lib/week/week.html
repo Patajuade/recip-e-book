@@ -1,0 +1,172 @@
+<section
+  *transloco="let t"
+  class="flex flex-col gap-4"
+  [attr.aria-busy]="waiting()"
+>
+  <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div>
+      <h1 class="text-3xl">{{ t('planner.week.heading') }}</h1>
+      <p aria-live="polite" class="text-fg-muted">{{ period() }}</p>
+    </div>
+    <nav [attr.aria-label]="t('planner.week.weeks')" class="flex gap-2">
+      <a
+        routerLink="/planner"
+        [queryParams]="{ day: previousWeek() }"
+        class="btn-ghost"
+        [attr.aria-label]="t('planner.week.previous')"
+        [title]="t('planner.week.previous')"
+        ><span aria-hidden="true">←</span></a
+      >
+      <a routerLink="/planner" class="btn-ghost">{{
+        t('planner.week.today')
+      }}</a>
+      <a
+        routerLink="/planner"
+        [queryParams]="{ day: nextWeek() }"
+        class="btn-ghost"
+        [attr.aria-label]="t('planner.week.next')"
+        [title]="t('planner.week.next')"
+        ><span aria-hidden="true">→</span></a
+      >
+    </nav>
+  </header>
+
+  @if (failed()) {
+    <div class="alert-error">
+      <p>{{ t('planner.week.error') }}</p>
+      <button type="button" class="btn-ghost mt-2" (click)="retry()">
+        {{ t('common.retry') }}
+      </button>
+    </div>
+  } @else {
+    @if (waiting()) {
+      <p class="sr-only">{{ t('planner.week.loading') }}</p>
+    }
+    @if (plan(); as plan) {
+      <!-- Phone: one day at a time. -->
+      <nav [attr.aria-label]="t('planner.week.days')" class="md:hidden">
+        <ul class="grid grid-cols-7 gap-1">
+          @for (row of plan.days; track row.day) {
+            <li>
+              <a
+                routerLink="/planner"
+                [queryParams]="{ day: row.day }"
+                replaceUrl
+                class="flex min-h-11 flex-col items-center rounded border py-1 text-fg-muted aria-[current]:bg-surface-raised aria-[current]:text-fg"
+                [class.border-accent]="row.day === today()"
+                [class.border-transparent]="row.day !== today()"
+                [attr.aria-current]="row.day === selected() ? 'true' : null"
+                [attr.aria-label]="
+                  row.day
+                    | translocoDate
+                      : { weekday: 'long', day: 'numeric', month: 'long' }
+                "
+              >
+                <span class="text-xs">{{
+                  row.day | translocoDate: { weekday: 'short' }
+                }}</span>
+                <span class="font-medium">{{
+                  row.day | translocoDate: { day: 'numeric' }
+                }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </nav>
+
+      <!-- Large screen: a row per day, a column per moment. -->
+      <div class="md:overflow-x-auto">
+        <div
+          class="md:grid md:grid-cols-[7rem_repeat(var(--slots),minmax(9rem,1fr))]"
+          [style.--slots]="plan.slots.length"
+        >
+          <div
+            aria-hidden="true"
+            class="hidden md:col-span-full md:grid md:grid-cols-subgrid"
+          >
+            @for (slot of plan.slots; track slot.id) {
+              <p
+                class="px-2 pb-2 font-medium wrap-break-word"
+                [class.md:col-start-2]="$first"
+              >
+                {{ slot.name ?? t('planner.week.noMoment') }}
+              </p>
+            }
+          </div>
+
+          @for (row of plan.days; track row.day) {
+            @let isToday = row.day === today();
+            @let dayName =
+              row.day
+                | translocoDate
+                  : { weekday: 'long', day: 'numeric', month: 'long' };
+            <section
+              class="flex-col gap-4 border-line md:col-span-full md:grid md:grid-cols-subgrid md:gap-0 md:border-t"
+              [class.flex]="row.day === selected()"
+              [class.hidden]="row.day !== selected()"
+              [class.md:bg-surface-raised]="isToday"
+              [attr.aria-labelledby]="'day-' + row.day"
+            >
+              <h2
+                class="text-xl md:p-2 md:text-base"
+                [id]="'day-' + row.day"
+                [attr.aria-current]="isToday ? 'date' : null"
+              >
+                {{ dayName }}
+                @if (isToday) {
+                  <span class="block font-sans text-sm text-accent">{{
+                    t('planner.week.today')
+                  }}</span>
+                }
+              </h2>
+              @for (slot of row.slots; track slot.id) {
+                @let slotName = slot.name ?? t('planner.week.noMoment');
+                <section
+                  class="flex flex-col gap-2 md:border-s md:border-line md:p-2"
+                >
+                  <h3 class="font-medium md:sr-only">{{ slotName }}</h3>
+                  @if (skeleton()) {
+                    <div aria-hidden="true" class="skeleton h-12"></div>
+                  }
+                  @if (slot.entries.length) {
+                    <ul class="flex flex-col gap-2">
+                      @for (entry of slot.entries; track entry.id) {
+                        <li>
+                          <lib-plan-entry
+                            [entry]="entry"
+                            (eatenToggled)="toggleEaten(entry)"
+                            (editRequested)="edit(entry)"
+                            (removeRequested)="remove(entry)"
+                          />
+                        </li>
+                      }
+                    </ul>
+                  }
+                  <button
+                    type="button"
+                    class="min-h-11 rounded border border-dashed border-line-strong text-fg-muted hover:bg-surface-raised hover:text-fg md:min-h-8"
+                    [attr.aria-label]="
+                      t('planner.week.add', { day: dayName, moment: slotName })
+                    "
+                    [title]="
+                      t('planner.week.add', { day: dayName, moment: slotName })
+                    "
+                    (click)="add(row.day, slot.id, dayName + ', ' + slotName)"
+                  >
+                    <span aria-hidden="true">+</span>
+                  </button>
+                </section>
+              }
+            </section>
+          }
+        </div>
+      </div>
+    } @else if (skeleton()) {
+      <div aria-hidden="true" class="flex flex-col gap-2">
+        @for (row of [1, 2, 3, 4, 5, 6, 7]; track row) {
+          <div class="skeleton h-16"></div>
+        }
+      </div>
+    }
+  }
+</section>

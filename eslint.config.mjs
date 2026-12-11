@@ -57,6 +57,16 @@ export default [
               onlyDependOnLibsWithTags: ['scope:shopping', 'scope:shared'],
             },
             {
+              sourceTag: 'scope:planner',
+              // Plans recipes and fills shopping lists; neither imports the planner.
+              onlyDependOnLibsWithTags: [
+                'scope:planner',
+                'scope:recipes',
+                'scope:shopping',
+                'scope:shared',
+              ],
+            },
+            {
               sourceTag: 'scope:accounts',
               onlyDependOnLibsWithTags: ['scope:accounts', 'scope:shared'],
             },

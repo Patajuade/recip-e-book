@@ -52,7 +52,12 @@ jobs:
       - run: dotnet restore apps/api
 
       # One executable that applies the pending migrations, built from the same commit as the image.
+      # Building it creates the DbContext through Program.cs, which requires a connection string:
+      # a placeholder, never opened and not kept in the bundle (the deploy job gives the real one).
       - run: dotnet ef migrations bundle --project apps/api --configuration Release --self-contained --target-runtime linux-x64 --output efbundle
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+          ConnectionStrings__RecipEBook: Host=localhost
 
       - if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

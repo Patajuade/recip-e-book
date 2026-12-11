@@ -1,0 +1,98 @@
+# Deploys each image published from main: to development at once, then the same image and
+# migrations to production once the developer approves the production environment.
+name: Deploy
+
+on:
+  # Each image the Image workflow publishes from main.
+  workflow_run:
+    workflows: [Image]
+    types: [completed]
+    branches: [main]
+  # Checks that the migrations bundle still builds; nothing is deployed.
+  pull_request:
+  # Deploys an image already published, for example an older one to roll back.
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit SHA of a published image (its tag)
+        required: true
+      environment:
+        description: Where to deploy it
+        type: choice
+        options: [development, production]
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
+    steps:
+      - id: commit
+        run: echo "sha=$COMMIT" >> "$GITHUB_OUTPUT"
+        env:
+          COMMIT: ${{ inputs.commit || github.event.workflow_run.head_sha || github.sha }}
+
+      # Actions are pinned to a commit: a tag can be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.commit.outputs.sha }}
+
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+
+      - run: dotnet tool restore
+      # dotnet ef reads the project's metadata before building it, which needs the restored packages.
+      - run: dotnet restore apps/api
+
+      # One executable that applies the pending migrations, built from the same commit as the image.
+      # Building it creates the DbContext through Program.cs, which requires a connection string:
+      # a placeholder, never opened and not kept in the bundle (the deploy job gives the real one).
+      - run: dotnet ef migrations bundle --project apps/api --configuration Release --self-contained --target-runtime linux-x64 --output efbundle
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+          ConnectionStrings__RecipEBook: Host=localhost
+
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: efbundle
+          path: efbundle
+          # A production approval can come days later.
+          retention-days: 30
+
+  development:
+    needs: bundle
+    if: github.event_name == 'workflow_run' || inputs.environment == 'development'
+    concurrency:
+      group: deploy-development
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      environment: development
+      commit: ${{ needs.bundle.outputs.commit }}
+
+  production:
+    needs: [bundle, development]
+    # After development for each image from main; on its own when deployed by hand.
+    if: >-
+      ${{ !cancelled() && needs.bundle.result == 'success' &&
+      ((github.event_name == 'workflow_run' && needs.development.result == 'success') ||
+      inputs.environment == 'production') }}
+    concurrency:
+      group: deploy-production
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      environment: production
+      commit: ${{ needs.bundle.outputs.commit }}

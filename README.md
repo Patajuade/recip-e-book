@@ -166,7 +166,7 @@ flowchart TB
     user -->|HTTPS| app -->|pooled connection string,<br/>stored as a secret| neon
   end
 
-  build -->|"az containerapp update: main to development,<br/>then the same image to production<br/>dotnet ef database update: migrations, direct connection"| run
+  build -->|"Deploy workflow: migrations, then the image<br/>main to development at once,<br/>the same image to production once approved"| run
 ```
 
 ### Inside the app
@@ -473,7 +473,7 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
 
 - **Hosting and production database**: #91 (done: PostgreSQL) and #60 (done: Azure Container Apps for the app, Neon for PostgreSQL; live at https://recip-e-book.purpledesert-21afd489.francecentral.azurecontainerapps.io).
 - **Two environments** (#183, done): development and production, each with its own database. Development data and accounts never reach production. `main` feeds development; production gets the same image, on demand.
-- **Automatic deployment** (#184): a GitHub Actions workflow deploys once CI is green. Each environment has its own GitHub environment and secrets. Migrations are applied on each deployment, and the app is served over HTTPS.
+- **Automatic deployment** (#184, done): the Deploy workflow runs once the image of a `main` commit is published. Development gets it at once; production gets the same image after the developer approves. Each environment has its own GitHub environment and secrets. Migrations are applied on each deployment, and the app is served over HTTPS. Rate limiting sign-in and sign-up moved to #213.
 - **Validation**: the production app runs on its own, without the development PC. A change reaches development, then production, without a manual step on the server. The phase 11 phone validation is done on production.
 
 ---
@@ -638,6 +638,13 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
   - **First deployment (2026-12-10), with the Azure CLI:** resource group, environment and app `recip-e-book` in France Central, next to the Neon database in Frankfurt. The environment has workload profiles with only the Consumption profile (no Dedicated profile, so no plan management fee, [billing](https://learn.microsoft.com/en-us/azure/container-apps/billing)) and keeps no logs (`azure-monitor` destination without diagnostic settings, so no Log Analytics workspace to pay for; the live log stream still works). The app: 0.5 vCPU and 1 GiB, 0 to 2 replicas (a burst of requests can't use more than two replicas of the free grant), external HTTPS ingress on port 8080 without insecure connections, the pooled connection string as the `db-connection` secret referenced by `ConnectionStrings__RecipEBook`. The first account was created with `Accounts__RegistrationOpen=true`, then the variable was removed (new revision; the session endpoint reports registration closed).
   - **Two portal traps**, the reason the first attempt was deleted: although France Central was selected, the resource group, the environment and the app all landed in Australia East, a quarter of a second away from the database (cause not found: check the region of each resource after creating it), and the portal writes its default health probes into the app with the target port of the moment: created with 8000, the probes stayed on 8000 after the ingress moved to 8080, so every replica was killed as "Container crashing" with an empty console log. Created with the CLI, the app has no stored probes and gets the defaults on the ingress port ([health probes](https://learn.microsoft.com/en-us/azure/container-apps/health-probes)).
   - At start-up the logs show `Cannot load library libgssapi_krb5.so.2`: Npgsql looks for Kerberos (GSSAPI) support, which the `aspnet` image doesn't include and the app doesn't use; the connection goes on with a password.
+- 2026-12-11 — **Automatic deployment** (#184, developer's choices: an approval for production, the rate limiting split into #213).
+  - **The chain:** CI on `main` → Image (publishes `ghcr.io/patajuade/recip-e-book:<commit>`) → **Deploy** (`.github/workflows/deploy.yml`). Deploy builds the migrations bundle from the same commit, then calls `deploy-environment.yml` for development, then for production. That reusable workflow downloads the bundle, applies the migrations, logs in to Azure, runs `az containerapp update --image`, waits until the new revision is the ready one (the previous revision keeps the traffic until then), and checks `/health`.
+  - **Production approval:** the `production` GitHub environment has the developer as required reviewer; GitHub runs a job of that environment, and gives it the environment's secrets, only once the rules pass ([environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)). The approval is given in the run (**Review deployments**). Both environments only accept `main`. Each environment is a concurrency group, which keeps at most one `pending` deployment: a newer one replaces it.
+  - **Azure without a stored password:** the workflow logs in with OpenID Connect ([GitHub Actions to Azure](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect), `azure/login` with `id-token: write`). One user-assigned managed identity per environment (`id-recip-e-book-deploy-development`, `-production`) trusts only the token of its GitHub environment: issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`, subject `repo:Patajuade@60669565/recip-e-book@1423692795:environment:<name>`. That subject is the **immutable** format, with owner and repository IDs: repositories created after July 15, 2026 use it ([OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)), and `GET /repos/{owner}/{repo}/actions/oidc/customization/sub` gives the exact prefix. Each identity has the built-in **Container Apps Contributor** role on its own container app only: the development workflow can't touch production. The environment secrets hold the client, tenant and subscription IDs, which grant nothing without a token GitHub signs for that environment.
+  - **Migrations:** "For automated deployment, use a migration bundle" ([EF Core](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)): `dotnet ef migrations bundle --self-contained --target-runtime linux-x64`, built once and kept 30 days as an artifact (a production approval can come later). It runs with the direct connection string, an environment secret (`MIGRATIONS_CONNECTION_STRING`), and the environment's `ASPNETCORE_ENVIRONMENT` (so never the demo seed). The bundle builds the app's host, and `Program.cs` reads the connection string from configuration, so the workflow also sets `ConnectionStrings__RecipEBook`; without it the bundle can't create the `DbContext` (checked locally). Building the bundle creates the `DbContext` too, so CI gives it a placeholder (`Host=localhost`, never opened, not kept in the bundle) and `ASPNETCORE_ENVIRONMENT=Production`; locally the user secrets had hidden that need. `dotnet ef` also needs the packages restored first (`NETSDK1004` on a fresh checkout). Migrations run **before** the new image: for a moment the previous version runs on the new schema, so a migration must not break it (add first, remove in a later release).
+  - **On pull requests**, Deploy only builds the bundle: a migration that doesn't compile fails there, and nothing is deployed.
+  - **Roll back:** run Deploy by hand with the commit of an older image (`gh workflow run deploy.yml -f commit=<sha> -f environment=production`, still approved). The image goes back, the schema doesn't: an older version runs on the newer schema, which the rule above keeps possible.
 - 2026-12-11 — **Two environments: development and production** (#183, developer's choices).
   - **What feeds them:** `main` feeds development; production gets **the same image**, already tried in development, when the developer decides (promotion, automated in #184). No `develop` branch: one branch to merge into, and production never runs an image built differently from the one tested.
   - **Development app:** `recip-e-book-dev` in the same Container Apps environment as production (Consumption profile, 0 to 2 replicas, the same free grant), at https://recip-e-book-dev.purpledesert-21afd489.francecentral.azurecontainerapps.io. It runs with `ASPNETCORE_ENVIRONMENT=Staging`, one of the names the framework provides ([environments](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments)): the API only checks `IsDevelopment()`, so Staging behaves like production (no demo seed, no OpenAPI or Scalar pages, HSTS). `Development` stays the local machine.
@@ -662,12 +669,12 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
 - Open questions: …
 -->
 
-#### 2026-12-11 — Environments
+#### 2026-12-11 — Environments and automatic deployment
 
-- Done: #210 architecture diagrams and the production URL in the README (PR #211).
-- In review: #183 development environment: Neon project `recip-e-book-dev`, Container App `recip-e-book-dev` running as `Staging`, the same image as production.
-- Learned: Mermaid flowcharts on GitHub, and why a subgraph loses its direction when its nodes link outside it; ASP.NET Core environment names; Neon branches copy their parent's data, separate projects don't share anything.
-- Next step: the automatic deployment (#184): `main` to development, promotion of the same image to production, migrations on each deployment.
+- Done: #210 architecture diagrams and the production URL in the README (PR #211); #183 development environment: Neon project `recip-e-book-dev`, Container App `recip-e-book-dev` running as `Staging`, the same image as production (PR #212), sign-up left open there.
+- In review: #184 the Deploy workflow (migrations bundle, development, then production after approval), Azure access with OpenID Connect and one managed identity per environment.
+- Learned: Mermaid flowcharts on GitHub; ASP.NET Core environment names; Neon branches copy their parent's data, separate projects don't; OpenID Connect between GitHub Actions and Azure (federated credentials, immutable subject claims); GitHub environments, required reviewers and concurrency groups; reusable workflows; EF Core migration bundles.
+- Next step: watch the first automatic deployment after the merge (development, then the approval for production), then #213 rate limiting and the phone validation on production.
 
 #### 2026-12-10 — First deployment
 
@@ -968,13 +975,17 @@ docker build -t recip-e-book .                         # the production image: A
 # Run it against the local PostgreSQL: on the compose network, the database host is "postgres". Writes need HTTPS, so locally send X-Forwarded-Proto: https as the ingress would.
 docker run --rm --network recip-e-book_default -p 127.0.0.1:8080:8080 -e "ConnectionStrings__RecipEBook=Host=postgres;Database=<a test database>;Username=postgres;Password=<.env password>" recip-e-book
 
-# Deployed databases (Neon): apply the migrations with the direct (not pooled) connection string of the target, outside Development so without the demo seed (PowerShell; Read-Host keeps it out of the shell history)
-# Development: project recip-e-book-dev, environment 'Staging'. Production: project recip-e-book, environment 'Production'. Apply to development first.
+# Deployments (automatic: each merge into main reaches development, then production once approved in the Deploy run, "Review deployments")
+gh run list --workflow deploy.yml                                                  # recent deployments
+gh workflow run deploy.yml -f commit=<full commit sha> -f environment=production   # deploy a published image by hand, e.g. roll back (production still asks for the approval)
+gh run view <run id> --log-failed                                                  # what failed
+
+# Deployed databases (Neon), by hand only if needed (Deploy applies the migrations): the direct (not pooled) connection string of the target, outside Development so without the demo seed (PowerShell; Read-Host keeps it out of the shell history)
+# Development: project recip-e-book-dev, environment 'Staging'. Production: project recip-e-book, environment 'Production'.
 $env:ASPNETCORE_ENVIRONMENT = 'Staging'; $env:ConnectionStrings__RecipEBook = Read-Host 'Neon direct connection string'
 dotnet ef database update --project apps/api --configuration Release
 
 # Deployed apps (Azure Container Apps; Azure CLI, after `az login`). -n recip-e-book-dev: development; -n recip-e-book: production
-az containerapp update -n recip-e-book-dev -g recip-e-book --image ghcr.io/patajuade/recip-e-book:<commit sha>   # deploy an image published by the Image workflow (new revision); production gets the same tag once tried
 az containerapp update -n recip-e-book -g recip-e-book --set-env-vars Accounts__RegistrationOpen=true            # open sign-up for a new account; close it again with --remove-env-vars Accounts__RegistrationOpen
 az containerapp logs show -n recip-e-book -g recip-e-book --type console --tail 50 --format text                # app logs (--type system: Azure's own events; --follow: live)
 az containerapp revision list -n recip-e-book -g recip-e-book -o table                                         # revisions, their state and traffic

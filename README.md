@@ -237,6 +237,11 @@ recip-e-book/
         │   ├── data-access/        ← read resources (httpResource), recipe-api.ts (HttpClient writes)
         │   ├── models/             ← TS models of the API DTOs (type:util, usable by every layer)
         │   └── ui/                 ← presentational components: recipe-card, ingredient-list…
+        ├── planner/
+        │   ├── feature/            ← week page, add and edit dialogs, date helpers
+        │   ├── data-access/        ← moments and plan entries resources, meal-plan-api.ts
+        │   ├── models/
+        │   └── ui/                 ← plan-entry card
         ├── accounts/
         │   ├── feature/            ← sign in and sign up pages
         │   └── data-access/        ← session, sign in / up / out commands, route guards
@@ -257,7 +262,7 @@ recip-e-book/
 | `type:ui`          | `ui`, `util`                           |
 | `type:util`        | `util`                                 |
 
-Plus `scope:recipes` / `scope:shopping` / `scope:accounts` / `scope:shared` (`scope:accounts` may only import itself and `scope:shared`): a `scope:recipes` or `scope:shopping` lib can import `scope:shared`, not the other way around. `scope:recipes` can also import `scope:shopping` (a recipe can be added to a shopping list), never the reverse, so the two scopes can't form a cycle.
+Plus `scope:recipes` / `scope:shopping` / `scope:planner` / `scope:accounts` / `scope:shared` (`scope:accounts` may only import itself and `scope:shared`): a `scope:recipes` or `scope:shopping` lib can import `scope:shared`, not the other way around. `scope:recipes` can also import `scope:shopping` (a recipe can be added to a shopping list), never the reverse, so the two scopes can't form a cycle. `scope:planner` can import `scope:recipes` and `scope:shopping`, and neither imports it.
 
 Enforced by `@nx/enforce-module-boundaries` in the root `eslint.config.mjs` ([docs](https://nx.dev/docs/features/enforce-module-boundaries)). A project must satisfy every constraint matching one of its tags (its `type:` rule **and** its `scope:` rule).
 
@@ -472,7 +477,7 @@ Added on 2026-10-24 at the developer's request.
 
 Added on 2026-10-25 at the developer's request, with phases 13 and 14.
 
-- Meal moments defined by the user (a default set to rename, reorder or delete), a week of plan entries (a recipe with servings, or a free item), entries checked as eaten with the eaten servings (#146, done: the API; #147–#148).
+- Meal moments defined by the user (a default set to rename, reorder or delete), a week of plan entries (a recipe with servings, or a free item), entries checked as eaten with the eaten servings (#146, done: the API; #147, first part: the week page, then moving a meal; #148).
 - The week's shopping list from the planned recipes (#149).
 - **Validation**: plan a week on the phone, check the meals eaten, shop for the week.
 
@@ -666,6 +671,7 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
   - **First deployment (2026-12-10), with the Azure CLI:** resource group, environment and app `recip-e-book` in France Central, next to the Neon database in Frankfurt. The environment has workload profiles with only the Consumption profile (no Dedicated profile, so no plan management fee, [billing](https://learn.microsoft.com/en-us/azure/container-apps/billing)) and keeps no logs (`azure-monitor` destination without diagnostic settings, so no Log Analytics workspace to pay for; the live log stream still works). The app: 0.5 vCPU and 1 GiB, 0 to 2 replicas (a burst of requests can't use more than two replicas of the free grant), external HTTPS ingress on port 8080 without insecure connections, the pooled connection string as the `db-connection` secret referenced by `ConnectionStrings__RecipEBook`. The first account was created with `Accounts__RegistrationOpen=true`, then the variable was removed (new revision; the session endpoint reports registration closed).
   - **Two portal traps**, the reason the first attempt was deleted: although France Central was selected, the resource group, the environment and the app all landed in Australia East, a quarter of a second away from the database (cause not found: check the region of each resource after creating it), and the portal writes its default health probes into the app with the target port of the moment: created with 8000, the probes stayed on 8000 after the ingress moved to 8080, so every replica was killed as "Container crashing" with an empty console log. Created with the CLI, the app has no stored probes and gets the defaults on the ingress port ([health probes](https://learn.microsoft.com/en-us/azure/container-apps/health-probes)).
   - At start-up the logs show `Cannot load library libgssapi_krb5.so.2`: Npgsql looks for Kerberos (GSSAPI) support, which the `aspnet` image doesn't include and the app doesn't use; the connection goes on with a password.
+- 2026-12-11 — **Week page** (#147, first part; moving a meal comes in a second pull request). New Nx scope `planner`, lazy route `/planner?day=YYYY-MM-DD`: the day in the URL gives the week and, on a phone, the day shown, so the back button, a reload and a shared link work; a missing or invalid day means today. Weeks start on Monday (ISO 8601). Large screens: one row per day, one column per moment, so seven days never squeeze the columns; phones: one day at a time with a tab per day. Both use the same HTML, aligned with [CSS subgrid](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Subgrid). Days are handled as `YYYY-MM-DD` text, like the API's `DateOnly`, and never as an instant that a time zone could move to the day before. Adding a meal searches the recipes; the servings start at the recipe's, and the typed text can be added as a free item without a recipe. Checking and removing are optimistic, as on the shopping lists. Entries whose moment was deleted show in an « Autre » column, only present when needed. The date helpers and the grouping by day and moment are pure functions with unit tests. Not done: an entry is replaced as a whole by `PUT`, so two devices editing the same meal at the same time keep the last write.
 - 2026-12-11 — **Meal planner: data and API** (#146).
   - **Nothing eaten is lost:** an entry is also the history phase 14 will count. Deleting a recipe keeps its entries, with the title it had when planned (developer's choice); until then they show its current title. Deleting a moment keeps its entries on their day, without a moment. Both links are `SET NULL` in the database, because recipes and moments are deleted with `ExecuteDeleteAsync`, which doesn't go through the change tracker.
   - **Days are `DateOnly`**, stored as a PostgreSQL `date` ([Npgsql](https://www.npgsql.org/doc/types/datetime.html)): Monday's lunch has no time zone, unlike `CreatedAt`. The client sends the two ends of the period, since the first day of the week depends on the country.
@@ -712,10 +718,11 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
 - Done: #210 architecture diagrams and the production URL in the README (PR #211); #183 development environment: Neon project `recip-e-book-dev`, Container App `recip-e-book-dev` running as `Staging`, the same image as production (PR #212), sign-up left open there.
 - Done: #184 the Deploy workflow (migrations bundle, development, then production after approval), Azure access with OpenID Connect and one managed identity per environment (PR #214). The first run stopped before any change, on empty secrets in the reusable workflow (PR #215); the second one deployed development, then production once approved.
 - Done: #213 rate limiting sign-in and sign-up per client IP address (PR #216), checked behind the Azure ingress on development: the 11th attempt gets a 429, with a different forged `X-Forwarded-For` on each request. An Azure budget of 5 € a month sends email alerts.
-- In review: #146 the meal planner's data and API.
+- Done: #146 the meal planner's data and API (PR #217).
+- In review: #147 the week page, first part: see a week, add, edit, check and remove meals.
 - To do before the end of the Azure free trial (30 days after sign-up, so around January 9, 2027 if the account dates from the first deployment): upgrade the subscription to pay-as-you-go, or Azure [disables it](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/subscription-disabled) and the app with it.
 - Learned: Mermaid flowcharts on GitHub; ASP.NET Core environment names; Neon branches copy their parent's data, separate projects don't; OpenID Connect between GitHub Actions and Azure (federated credentials, immutable subject claims); GitHub environments, required reviewers and concurrency groups; reusable workflows; EF Core migration bundles; rate limiting partitions and how far `X-Forwarded-For` can be trusted.
-- Next step: the phone validation on production (phase 11), then the week page (#147).
+- Next step: move a meal to another day or moment, with the mouse and the keyboard (#147, second part); the phone validation on production (phase 11).
 
 #### 2026-12-10 — First deployment
 

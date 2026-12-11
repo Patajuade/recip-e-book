@@ -20,6 +20,7 @@ public static class AccountSetup
         services.AddScoped<CurrentUser>();
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
         services.AddAuthorization();
+        services.AddAttemptsLimit();
 
         services
             .AddIdentityCore<IdentityUser>(options =>

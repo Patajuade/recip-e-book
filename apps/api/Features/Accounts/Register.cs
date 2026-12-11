@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 
+using RecipEBook.Api.Features.MealPlan;
 using RecipEBook.Api.Infrastructure.Persistence;
 
 namespace RecipEBook.Api.Features.Accounts;
@@ -29,6 +30,7 @@ public static class Register
         SignInManager<IdentityUser> signIn,
         IConfiguration configuration,
         IStringLocalizer<AccountMessages> localizer,
+        IStringLocalizer<MealPlanMessages> mealPlanLocalizer,
         CancellationToken cancellationToken)
     {
         if (!IsOpen(configuration))
@@ -46,6 +48,7 @@ public static class Register
         }
 
         await ClaimDataWithoutOwner.ForFirstAccountAsync(db, user.Id, cancellationToken);
+        await DefaultMealMoments.CreateAsync(db, user.Id, mealPlanLocalizer, cancellationToken);
         await signIn.SignInAsync(user, isPersistent: true);
         return TypedResults.NoContent();
     }

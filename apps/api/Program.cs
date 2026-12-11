@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 
 using RecipEBook.Api.Features.Accounts;
+using RecipEBook.Api.Features.MealPlan;
 using RecipEBook.Api.Features.Recipes;
 using RecipEBook.Api.Features.ShoppingLists;
 using RecipEBook.Api.Features.Tags;
@@ -113,6 +114,7 @@ RouteGroupBuilder signedIn = api.MapGroup("").RequireAuthorization().AddEndpoint
 signedIn.MapRecipeEndpoints();
 signedIn.MapTagEndpoints();
 signedIn.MapShoppingListEndpoints();
+signedIn.MapMealPlanEndpoints();
 
 if (servesWebApp)
 {

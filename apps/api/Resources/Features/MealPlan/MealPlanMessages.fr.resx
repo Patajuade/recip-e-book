@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Choose a recipe or name a free item." xml:space="preserve">
+    <value>Choisis une recette ou donne un nom.</value>
+  </data>
+  <data name="Evening" xml:space="preserve">
+    <value>Soir</value>
+  </data>
+  <data name="Morning" xml:space="preserve">
+    <value>Matin</value>
+  </data>
+  <data name="Noon" xml:space="preserve">
+    <value>Midi</value>
+  </data>
+  <data name="Snack" xml:space="preserve">
+    <value>Collation</value>
+  </data>
+  <data name="The order must contain each of your moments once." xml:space="preserve">
+    <value>L'ordre doit contenir chacun de tes moments une fois.</value>
+  </data>
+  <data name="The period must be between 1 and {0} days." xml:space="preserve">
+    <value>La période doit être comprise entre 1 et {0} jours.</value>
+  </data>
+  <data name="The servings are required for a recipe." xml:space="preserve">
+    <value>Le nombre de parts est requis pour une recette.</value>
+  </data>
+  <data name="Unknown moment." xml:space="preserve">
+    <value>Moment inconnu.</value>
+  </data>
+  <data name="Unknown recipe." xml:space="preserve">
+    <value>Recette inconnue.</value>
+  </data>
+</root>

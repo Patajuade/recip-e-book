@@ -307,6 +307,24 @@ Tag (entity, fixed catalog — TagCatalog, inserted by migrations)
 ├── Key             string           (primary key, stable English key: "gluten-free")
 ├── Category        TagCategory      (Course, Diet, MainIngredient, CookingMethod, Season, Occasion, Cuisine, Practical; stored as text)
 └── Recipes         List<Recipe>
+
+MealMoment (entity, named by the user: « Midi », « Goûter »…)
+├── Id              Guid
+├── Name            string           (required)
+├── Position        int              ← place in the day, from 0
+└── OwnerId         string           (required)
+
+PlanEntry (entity, one thing planned on a day)
+├── Id              Guid
+├── Date            DateOnly         ← a calendar day, without time zone
+├── Moment          MealMoment?      ← null for no moment in particular, or once it is deleted
+├── Recipe          Recipe?          ← null for a free item, or once it is deleted
+├── Name            string           ← the free item, or the recipe's title when it was planned
+├── Servings        int?             ← planned; required when adding a recipe
+├── Eaten           bool
+├── EatenServings   decimal?         ← null until eaten
+├── CreatedAt       DateTime (UTC)   ← order of the entries within a day
+└── OwnerId         string           (required)
 ```
 
 Modeling choices (2026-10-18, from the EF Core docs):
@@ -338,6 +356,15 @@ Modeling choices (2026-10-18, from the EF Core docs):
 | `DELETE` | `/api/shopping-lists/{id}/items/{itemId}`  | Remove an item                                                                         |
 | `DELETE` | `/api/shopping-lists/{id}/checked-items`   | Remove the checked items                                                               |
 | `POST`   | `/api/shopping-lists/{id}/recipes`         | Copy a recipe's ingredients (optionally scaled to servings) → `200` with the count     |
+| `GET`    | `/api/meal-moments`                        | The user's moments, in the order of the day                                            |
+| `POST`   | `/api/meal-moments`                        | Add a moment at the end → `201 Created` with its id                                    |
+| `PUT`    | `/api/meal-moments/{id}`                   | Rename a moment                                                                        |
+| `PUT`    | `/api/meal-moments/order`                  | Reorder the moments: all their ids, in the new order                                   |
+| `DELETE` | `/api/meal-moments/{id}`                   | Delete a moment; its entries stay, without a moment                                    |
+| `GET`    | `/api/plan-entries?from=&to=`              | The entries of a period, both days included (31 days at most)                          |
+| `POST`   | `/api/plan-entries`                        | Plan a recipe or a free item → `201 Created` with its id                               |
+| `PUT`    | `/api/plan-entries/{id}`                   | Replace an entry: move it, change its servings, check it as eaten                      |
+| `DELETE` | `/api/plan-entries/{id}`                   | Remove an entry                                                                        |
 | `GET`    | `/api/auth/session`                        | Signed-in email (or null), whether registration is open; writes the antiforgery cookie |
 | `POST`   | `/api/auth/register`                       | Create an account and sign in → `204`; `403` while registration is closed              |
 | `POST`   | `/api/auth/login`                          | Sign in → `204`; `401` with one generic message                                        |
@@ -445,7 +472,7 @@ Added on 2026-10-24 at the developer's request.
 
 Added on 2026-10-25 at the developer's request, with phases 13 and 14.
 
-- Meal moments defined by the user (a default set to rename, reorder or delete), a week of plan entries (a recipe with servings, or a free item), entries checked as eaten with the eaten servings (#146–#148).
+- Meal moments defined by the user (a default set to rename, reorder or delete), a week of plan entries (a recipe with servings, or a free item), entries checked as eaten with the eaten servings (#146, done: the API; #147–#148).
 - The week's shopping list from the planned recipes (#149).
 - **Validation**: plan a week on the phone, check the meals eaten, shop for the week.
 
@@ -639,6 +666,12 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
   - **First deployment (2026-12-10), with the Azure CLI:** resource group, environment and app `recip-e-book` in France Central, next to the Neon database in Frankfurt. The environment has workload profiles with only the Consumption profile (no Dedicated profile, so no plan management fee, [billing](https://learn.microsoft.com/en-us/azure/container-apps/billing)) and keeps no logs (`azure-monitor` destination without diagnostic settings, so no Log Analytics workspace to pay for; the live log stream still works). The app: 0.5 vCPU and 1 GiB, 0 to 2 replicas (a burst of requests can't use more than two replicas of the free grant), external HTTPS ingress on port 8080 without insecure connections, the pooled connection string as the `db-connection` secret referenced by `ConnectionStrings__RecipEBook`. The first account was created with `Accounts__RegistrationOpen=true`, then the variable was removed (new revision; the session endpoint reports registration closed).
   - **Two portal traps**, the reason the first attempt was deleted: although France Central was selected, the resource group, the environment and the app all landed in Australia East, a quarter of a second away from the database (cause not found: check the region of each resource after creating it), and the portal writes its default health probes into the app with the target port of the moment: created with 8000, the probes stayed on 8000 after the ingress moved to 8080, so every replica was killed as "Container crashing" with an empty console log. Created with the CLI, the app has no stored probes and gets the defaults on the ingress port ([health probes](https://learn.microsoft.com/en-us/azure/container-apps/health-probes)).
   - At start-up the logs show `Cannot load library libgssapi_krb5.so.2`: Npgsql looks for Kerberos (GSSAPI) support, which the `aspnet` image doesn't include and the app doesn't use; the connection goes on with a password.
+- 2026-12-11 — **Meal planner: data and API** (#146).
+  - **Nothing eaten is lost:** an entry is also the history phase 14 will count. Deleting a recipe keeps its entries, with the title it had when planned (developer's choice); until then they show its current title. Deleting a moment keeps its entries on their day, without a moment. Both links are `SET NULL` in the database, because recipes and moments are deleted with `ExecuteDeleteAsync`, which doesn't go through the change tracker.
+  - **Days are `DateOnly`**, stored as a PostgreSQL `date` ([Npgsql](https://www.npgsql.org/doc/types/datetime.html)): Monday's lunch has no time zone, unlike `CreatedAt`. The client sends the two ends of the period, since the first day of the week depends on the country.
+  - **One `PUT` per entry**, like the shopping list items: moving, changing the servings and checking as eaten all replace the entry, and what `GET` returned can be sent back as it is. Without eaten servings, checking an entry takes the planned ones; unchecking clears them.
+  - **Default moments** (morning, noon, evening, snack) are created at sign-up, in the language of that request. They are then ordinary moments: the API never creates them again, so they can all be deleted. The migration creates them, in French, for the accounts that already exist.
+  - **Security:** both tables have the owner query filter, and the recipe and the moment of an entry are looked up among the user's own. A foreign key alone would accept someone else's id.
 - 2026-12-11 — **Rate limiting sign-in and sign-up** (#213).
   - **Why, on top of the lockout:** Identity's lockout counts the failures of one account. It doesn't stop one client from trying a common password on many accounts, or from making the server hash passwords in a loop. ASP.NET Core's [rate limiting middleware](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit) now counts the attempts per client IP address: a fixed window of 10 per minute, shared by `POST /api/auth/login` and `POST /api/auth/register`, whatever their result. Over it, the API answers `429` with `Retry-After` and a localized message, before the antiforgery check and the password hash; both forms say to wait a minute. `Accounts:AttemptsPerMinute` changes the limit (the integration tests raise it).
   - **The client can't choose its address:** `X-Forwarded-For` can be sent by anyone. Container Apps appends to it: "Only the rightmost IP is provided by Azure Container Apps" ([HTTP headers](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview#http-headers)). ASP.NET Core reads it from right to left with a `ForwardLimit` of 1 ([proxies](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer)), so it takes exactly that entry. An integration test sends a forged one. With another proxy in front (a CDN), `ForwardLimit` must be reviewed.
@@ -678,9 +711,11 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
 
 - Done: #210 architecture diagrams and the production URL in the README (PR #211); #183 development environment: Neon project `recip-e-book-dev`, Container App `recip-e-book-dev` running as `Staging`, the same image as production (PR #212), sign-up left open there.
 - Done: #184 the Deploy workflow (migrations bundle, development, then production after approval), Azure access with OpenID Connect and one managed identity per environment (PR #214). The first run stopped before any change, on empty secrets in the reusable workflow (PR #215); the second one deployed development, then production once approved.
-- In review: #213 rate limiting sign-in and sign-up per client IP address.
+- Done: #213 rate limiting sign-in and sign-up per client IP address (PR #216), checked behind the Azure ingress on development: the 11th attempt gets a 429, with a different forged `X-Forwarded-For` on each request. An Azure budget of 5 € a month sends email alerts.
+- In review: #146 the meal planner's data and API.
+- To do before the end of the Azure free trial (30 days after sign-up, so around January 9, 2027 if the account dates from the first deployment): upgrade the subscription to pay-as-you-go, or Azure [disables it](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/subscription-disabled) and the app with it.
 - Learned: Mermaid flowcharts on GitHub; ASP.NET Core environment names; Neon branches copy their parent's data, separate projects don't; OpenID Connect between GitHub Actions and Azure (federated credentials, immutable subject claims); GitHub environments, required reviewers and concurrency groups; reusable workflows; EF Core migration bundles; rate limiting partitions and how far `X-Forwarded-For` can be trusted.
-- Next step: the phone validation on production (phase 11), then phase 12 (meal planner).
+- Next step: the phone validation on production (phase 11), then the week page (#147).
 
 #### 2026-12-10 — First deployment
 

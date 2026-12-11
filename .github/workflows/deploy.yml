@@ -48,6 +48,8 @@ jobs:
           global-json-file: global.json
 
       - run: dotnet tool restore
+      # dotnet ef reads the project's metadata before building it, which needs the restored packages.
+      - run: dotnet restore apps/api
 
       # One executable that applies the pending migrations, built from the same commit as the image.
       - run: dotnet ef migrations bundle --project apps/api --configuration Release --self-contained --target-runtime linux-x64 --output efbundle

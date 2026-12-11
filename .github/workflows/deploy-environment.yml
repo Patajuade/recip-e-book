@@ -1,0 +1,82 @@
+# Applies the migrations, then runs the image on the environment's container app. Called by the
+# Deploy workflow; the GitHub environment holds the secrets and, for production, the approval.
+name: Deploy to an environment
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      commit:
+        type: string
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.APP_URL }}
+    permissions:
+      contents: read
+      # Azure login with OpenID Connect: no Azure secret stored in GitHub.
+      id-token: write
+    env:
+      COMMIT: ${{ inputs.commit }}
+      APP: ${{ vars.CONTAINER_APP }}
+      APP_URL: ${{ vars.APP_URL }}
+      RESOURCE_GROUP: recip-e-book
+    steps:
+      # The commit can be typed by hand (workflow_dispatch): only a full SHA names an image.
+      - name: Check the commit
+        run: |
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Not a full commit SHA: $COMMIT"
+            exit 1
+          fi
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$COMMIT" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: efbundle
+
+      # Before the new image, so the running version briefly works on the new schema:
+      # migrations must stay compatible with the previous version of the app.
+      # Program.cs reads the connection string from its configuration, even for the bundle.
+      - name: Apply the database migrations
+        run: |
+          chmod +x efbundle
+          ./efbundle --connection "$ConnectionStrings__RecipEBook"
+        env:
+          ASPNETCORE_ENVIRONMENT: ${{ vars.ASPNETCORE_ENVIRONMENT }}
+          ConnectionStrings__RecipEBook: ${{ secrets.MIGRATIONS_CONNECTION_STRING }}
+
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Run the image
+        run: az containerapp update --name "$APP" --resource-group "$RESOURCE_GROUP" --image "$IMAGE" --query properties.latestRevisionName --output tsv
+
+      # The previous revision keeps the traffic until the new one is ready.
+      - name: Wait for the new revision
+        run: |
+          for attempt in $(seq 1 30); do
+            latest=$(az containerapp show --name "$APP" --resource-group "$RESOURCE_GROUP" --query properties.latestRevisionName --output tsv)
+            ready=$(az containerapp show --name "$APP" --resource-group "$RESOURCE_GROUP" --query properties.latestReadyRevisionName --output tsv)
+            if [[ "$latest" == "$ready" ]]; then
+              echo "Revision $latest is ready."
+              exit 0
+            fi
+            echo "Waiting for $latest (ready: $ready)..."
+            sleep 10
+          done
+          echo "::error::Revision $latest isn't ready after 5 minutes. See: az containerapp logs show --name $APP --resource-group $RESOURCE_GROUP --type system"
+          exit 1
+
+      - name: Check the app answers
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors --max-time 30 "$APP_URL/health"

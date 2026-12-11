@@ -16,6 +16,7 @@ class Recipes {}
 const translations = {
   accounts: {
     email: 'Email',
+    tooManyAttempts: 'Too many attempts',
     signUp: {
       heading: 'Create an account',
       password: 'Password',
@@ -137,6 +138,23 @@ describe('SignUp', () => {
       expect(element.textContent).toContain('Already used.');
     });
     expect(element.querySelector('[role=alert]')).toBeNull();
+  });
+
+  it('says to wait on a 429', async () => {
+    await setup();
+
+    await submit();
+    (await requestTo('/api/auth/register')).flush(null, {
+      status: 429,
+      statusText: 'Too Many Requests',
+    });
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('[role=alert]')?.textContent).toContain(
+        'Too many attempts',
+      );
+    });
   });
 
   it('shows the closed message when registration closed meanwhile', async () => {

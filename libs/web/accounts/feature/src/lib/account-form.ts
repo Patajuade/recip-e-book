@@ -39,6 +39,16 @@ export const signUpSchema = schema<Credentials>((credentials) => {
 export const isStatus = (error: unknown, status: number): boolean =>
   error instanceof HttpErrorResponse && error.status === status;
 
+/** Why signing in or up failed, when it isn't about a field. */
+export type AccountFailure = 'refused' | 'tooManyAttempts' | 'unavailable';
+
+export function toAccountFailure(error: unknown): AccountFailure {
+  if (isStatus(error, 401)) {
+    return 'refused';
+  }
+  return isStatus(error, 429) ? 'tooManyAttempts' : 'unavailable';
+}
+
 /** The API's 400 errors, placed under their field; empty for any other failure. */
 export function toCredentialErrors(
   error: unknown,

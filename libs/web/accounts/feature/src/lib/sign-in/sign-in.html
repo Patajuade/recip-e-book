@@ -25,13 +25,17 @@
 
     @if (failure(); as kind) {
       <p role="alert" class="alert-error p-3 text-sm">
-        {{
-          t(
-            kind === 'refused'
-              ? 'accounts.signIn.refused'
-              : 'accounts.signIn.unavailable'
-          )
-        }}
+        @switch (kind) {
+          @case ('refused') {
+            {{ t('accounts.signIn.refused') }}
+          }
+          @case ('tooManyAttempts') {
+            {{ t('accounts.tooManyAttempts') }}
+          }
+          @default {
+            {{ t('accounts.signIn.unavailable') }}
+          }
+        }
       </p>
     }
 

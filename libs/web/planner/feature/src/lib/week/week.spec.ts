@@ -1,0 +1,225 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { provideTranslocoLocale } from '@jsverse/transloco-locale';
+import { PlanEntry } from '@recip-e-book/web-planner-models';
+import { Week } from './week';
+
+const translations = {
+  common: { cancel: 'Cancel' },
+  planner: {
+    week: { add: 'Add: {{day}}, {{moment}}', noMoment: 'Other' },
+    entry: {
+      eaten: 'Eaten: {{name}}',
+      servings: 'Servings: {{count}}',
+      eatenServings: 'Servings eaten: {{count}}',
+      remove: 'Remove {{name}}',
+    },
+    add: {
+      freeItem: 'Add {{name}} alone',
+      servings: 'Servings',
+      submit: 'Add',
+      failed: 'Failed',
+    },
+  },
+};
+
+const soup: PlanEntry = {
+  id: 'soup-entry',
+  date: '2026-12-16',
+  momentId: 'noon',
+  recipeId: 'soup',
+  name: 'Soup',
+  servings: 4,
+  eaten: false,
+  eatenServings: null,
+};
+
+const THIS_WEEK = '/api/plan-entries?from=2026-12-14&to=2026-12-20';
+
+describe('Week', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<Week>;
+  let element: HTMLElement;
+
+  async function setup(entries: PlanEntry[] = [soup]) {
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: translations },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          preloadLangs: true,
+        }),
+      ],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideTranslocoLocale({ langToLocaleMapping: { en: 'en-US' } }),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(Week);
+    fixture.componentRef.setInput('day', '2026-12-16');
+    element = fixture.nativeElement;
+    (await requestTo('/api/meal-moments')).flush([
+      { id: 'noon', name: 'Noon' },
+    ]);
+    (await requestTo(THIS_WEEK)).flush(entries);
+    await fixture.whenStable();
+  }
+
+  async function requestTo(url: string) {
+    let request: ReturnType<HttpTestingController['expectOne']> | undefined;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const [match] = http.match((r) => r.urlWithParams === url);
+      expect(match).toBeDefined();
+      request = match;
+    });
+    return request as ReturnType<HttpTestingController['expectOne']>;
+  }
+
+  const byLabel = (label: string, root: ParentNode = document) => {
+    const found = root.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+    expect(found, label).not.toBeNull();
+    return found as HTMLElement;
+  };
+  const button = (text: string) => {
+    const found = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === text,
+    );
+    expect(found, text).toBeDefined();
+    return found as HTMLButtonElement;
+  };
+  const eatenBox = () => byLabel('Eaten: Soup', element) as HTMLInputElement;
+
+  it('shows the entries on their day', async () => {
+    await setup();
+
+    const wednesday = byLabel('Add: Wednesday, December 16, Noon').closest(
+      'section',
+    );
+    expect(wednesday?.textContent).toContain('Soup');
+    expect(element.querySelectorAll('lib-plan-entry')).toHaveLength(1);
+  });
+
+  it('loads another week, but not another day of the same week', async () => {
+    await setup();
+
+    fixture.componentRef.setInput('day', '2026-12-20');
+    await fixture.whenStable();
+    http.expectNone((r) => r.url === '/api/plan-entries');
+
+    fixture.componentRef.setInput('day', '2026-12-21');
+    await requestTo('/api/plan-entries?from=2026-12-21&to=2026-12-27');
+  });
+
+  it('checks an entry as eaten at once, with its planned servings', async () => {
+    await setup();
+
+    eatenBox().click();
+    const request = await requestTo('/api/plan-entries/soup-entry');
+
+    expect(eatenBox().checked).toBe(true);
+    expect(element.textContent).toContain('Servings eaten: 4');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({
+      date: '2026-12-16',
+      momentId: 'noon',
+      recipeId: 'soup',
+      name: 'Soup',
+      servings: 4,
+      eaten: true,
+      eatenServings: 4,
+    });
+  });
+
+  it('shows the saved entries again when checking fails', async () => {
+    await setup();
+
+    eatenBox().click();
+    (await requestTo('/api/plan-entries/soup-entry')).flush(null, {
+      status: 500,
+      statusText: 'Server Error',
+    });
+    (await requestTo(THIS_WEEK)).flush([soup]);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(eatenBox().checked).toBe(false);
+    });
+  });
+
+  it('removes an entry', async () => {
+    await setup();
+
+    byLabel('Remove Soup', element).click();
+    const request = await requestTo('/api/plan-entries/soup-entry');
+
+    expect(request.request.method).toBe('DELETE');
+    expect(element.querySelector('lib-plan-entry')).toBeNull();
+  });
+
+  it('adds a free item, then shows it', async () => {
+    await setup([]);
+
+    byLabel('Add: Monday, December 14, Noon').click();
+    (await requestTo('/api/recipes')).flush({ items: [], nextCursor: null });
+    const search = document.querySelector(
+      'lib-add-entry input',
+    ) as HTMLInputElement;
+    search.value = ' apple ';
+    search.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => button('Add apple alone').click());
+    const request = await requestTo('/api/plan-entries');
+
+    expect(request.request.body).toEqual({
+      date: '2026-12-14',
+      momentId: 'noon',
+      name: 'apple',
+      eaten: false,
+    });
+    request.flush({ id: 'apple-entry' });
+    await requestTo(THIS_WEEK);
+    await vi.waitFor(() =>
+      expect(document.querySelector('lib-add-entry')).toBeNull(),
+    );
+  });
+
+  it("adds a recipe, proposing the recipe's servings", async () => {
+    await setup([]);
+
+    byLabel('Add: Monday, December 14, Noon').click();
+    (await requestTo('/api/recipes')).flush({
+      items: [{ id: 'soup', title: 'Soup', totalTimeMinutes: null, tags: [] }],
+      nextCursor: null,
+    });
+    await vi.waitFor(() => button('Soup').click());
+    (await requestTo('/api/recipes/soup')).flush({ id: 'soup', servings: 6 });
+    await vi.waitFor(() =>
+      expect(
+        (
+          document.querySelector(
+            'lib-add-entry input[type=number]',
+          ) as HTMLInputElement
+        ).value,
+      ).toBe('6'),
+    );
+    button('Add').click();
+    const request = await requestTo('/api/plan-entries');
+
+    expect(request.request.body).toEqual({
+      date: '2026-12-14',
+      momentId: 'noon',
+      recipeId: 'soup',
+      servings: 6,
+      eaten: false,
+    });
+  });
+});

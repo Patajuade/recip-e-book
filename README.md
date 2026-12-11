@@ -7,6 +7,8 @@
 
 <p align="center">A little project for me to remember my prodigious cooking experiments, and recipes I liked.</p>
 
+<p align="center"><a href="https://recip-e-book.purpledesert-21afd489.francecentral.azurecontainerapps.io"><strong>Open the app</strong></a> · accounts on request</p>
+
 > **This README is the project's source of truth**: pitch, technical choices, architecture, roadmap and progress.
 > Any agent (human or Claude) picking up the project starts by reading this file, then the [Progress](#7-progress--log) section.
 
@@ -19,6 +21,8 @@
 2. [Learning goals](#2-learning-goals)
 3. [Tech stack & choices](#3-tech-stack--choices)
 4. [Architecture](#4-architecture)
+   - [From the code to production](#from-the-code-to-production)
+   - [Inside the app](#inside-the-app)
 5. [Data model & API](#5-data-model--api)
 6. [Roadmap (phases)](#6-roadmap-phases)
 7. [Progress & log](#7-progress--log)
@@ -33,6 +37,8 @@
 A web app to **write down and browse my recipes**, like a personal cookbook.
 
 > _"I made a great soup tonight, a bit improvised. I'd like to write it down somewhere and be able to browse my cookbook."_
+
+**Try it:** the app is online at https://recip-e-book.purpledesert-21afd489.francecentral.azurecontainerapps.io. Sign-up is closed: to get an account, contact me through [my GitHub profile](https://github.com/Patajuade). The first visit after a quiet while can take a few seconds: the app sleeps when nobody uses it.
 
 ### Screenshots
 
@@ -136,6 +142,65 @@ Therefore:
 ---
 
 ## 4. Architecture
+
+### From the code to production
+
+The app ships as **one container image**: the ASP.NET Core API also serves the Angular build, so the browser talks to a single origin. Locally, PostgreSQL runs in Docker; in production, the container runs on Azure Container Apps and the database on Neon.
+
+```mermaid
+flowchart TB
+  subgraph build["Build: from the code to an image"]
+    direction LR
+    code["Developer PC<br/>Nx monorepo: Angular + ASP.NET Core<br/>runs locally with PostgreSQL in Docker"]
+    repo["GitHub repository<br/>pull request, then main"]
+    actions["GitHub Actions<br/>CI: format, lint, test, build<br/>then Image workflow: docker build"]
+    ghcr[("ghcr.io<br/>image tagged<br/>with the commit")]
+    code -->|git push| repo --> actions -->|green on main| ghcr
+  end
+
+  subgraph run["Run: production"]
+    direction LR
+    user["Browser or<br/>installed PWA"]
+    app["Azure Container Apps, France Central<br/>HTTPS ingress, container on port 8080:<br/>ASP.NET Core API + Angular build"]
+    neon[("Neon PostgreSQL 18<br/>Frankfurt")]
+    user -->|HTTPS| app -->|pooled connection string,<br/>stored as a secret| neon
+  end
+
+  build -->|"az containerapp update: run the new image<br/>dotnet ef database update: migrations, direct connection"| run
+```
+
+### Inside the app
+
+```mermaid
+flowchart LR
+  subgraph web["Angular app: apps/web + libs/web"]
+    direction TB
+    feature["feature libs<br/>routed, lazy-loaded pages"]
+    ui["ui libs<br/>presentational components"]
+    dataaccess["data-access libs<br/>httpResource reads,<br/>HttpClient writes"]
+    types["shared/api-types<br/>TypeScript types generated<br/>from the OpenAPI document"]
+    sw["Angular service worker<br/>app shell and API reads<br/>cached for offline"]
+    feature --> ui
+    feature --> dataaccess
+    types -.-> dataaccess
+    dataaccess --> sw
+  end
+
+  subgraph api["ASP.NET Core API: apps/api"]
+    direction TB
+    endpoints["Minimal API endpoints<br/>Features: one file per<br/>query or command"]
+    identity["ASP.NET Core Identity<br/>cookie session, antiforgery"]
+    ef["EF Core AppDbContext<br/>migrations,<br/>Data Protection keys"]
+    endpoints --> ef
+    identity --> ef
+  end
+
+  db[("PostgreSQL")]
+
+  sw -->|/api JSON| endpoints
+  endpoints -.->|OpenAPI, at build| types
+  ef --> db
+```
 
 ### Target tree
 
@@ -573,6 +638,7 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
   - **First deployment (2026-12-10), with the Azure CLI:** resource group, environment and app `recip-e-book` in France Central, next to the Neon database in Frankfurt. The environment has workload profiles with only the Consumption profile (no Dedicated profile, so no plan management fee, [billing](https://learn.microsoft.com/en-us/azure/container-apps/billing)) and keeps no logs (`azure-monitor` destination without diagnostic settings, so no Log Analytics workspace to pay for; the live log stream still works). The app: 0.5 vCPU and 1 GiB, 0 to 2 replicas (a burst of requests can't use more than two replicas of the free grant), external HTTPS ingress on port 8080 without insecure connections, the pooled connection string as the `db-connection` secret referenced by `ConnectionStrings__RecipEBook`. The first account was created with `Accounts__RegistrationOpen=true`, then the variable was removed (new revision; the session endpoint reports registration closed).
   - **Two portal traps**, the reason the first attempt was deleted: although France Central was selected, the resource group, the environment and the app all landed in Australia East, a quarter of a second away from the database (cause not found: check the region of each resource after creating it), and the portal writes its default health probes into the app with the target port of the moment: created with 8000, the probes stayed on 8000 after the ingress moved to 8080, so every replica was killed as "Container crashing" with an empty console log. Created with the CLI, the app has no stored probes and gets the defaults on the ingress port ([health probes](https://learn.microsoft.com/en-us/azure/container-apps/health-probes)).
   - At start-up the logs show `Cannot load library libgssapi_krb5.so.2`: Npgsql looks for Kerberos (GSSAPI) support, which the `aspnet` image doesn't include and the app doesn't use; the connection goes on with a password.
+- 2026-12-11 — **Architecture diagrams and the production URL in the README** (#210, developer's request). Two [Mermaid](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) diagrams in §4, which GitHub renders from the text, so they stay versioned and editable: the path from the code to production (build band, then run band) and the inside of the app (Angular libs, API, database). The two bands are linked to each other rather than node to node, because "if any of a subgraph's nodes are linked to the outside, subgraph direction will be ignored" ([Mermaid flowcharts](https://mermaid.js.org/syntax/flowchart.html)), which stacked everything vertically. Checked by rendering both with `@mermaid-js/mermaid-cli`, outside the repository. The production URL is under the title and in §1, with sign-up closed: accounts on request through the GitHub profile.
 - 2026-12-10 — **ASP.NET Core 10.0.16 before the first deployment** (#207). The build reported [GHSA-47j5-f64q-w7xc](https://github.com/advisories/GHSA-47j5-f64q-w7xc) (CVE-2026-136581, denial of service, medium), published that day: the ASP.NET Core runtime and the Identity packages from 10.0.0 to 10.0.15. The Microsoft packages of the API and the tests and the `dotnet-ef` tool go to 10.0.16, and `dotnet list package --vulnerable --include-transitive` finds nothing left. The runtime comes from the `aspnet:10.0` image, a tag that follows the patches: an image built after the fix runs 10.0.16 (checked with `dotnet --list-runtimes` inside it). So a security patch of the runtime needs a rebuild, not a code change; the Image workflow builds without a cache, so it always gets the current base image. The migrations' `ProductVersion` annotations stay at 10.0.13: they record the version that generated them.
 - 2026-10-30 — **Landing page** (#188, scope chosen by the developer: for visitors who aren't signed in, at `/`, done now rather than after accounts). `/` used to redirect to `/recipes`; it now shows what the app is, two links into it (« Ouvrir mes recettes », « Mes listes de courses ») and four features (recipes, cooking mode, shopping lists, phone and offline). Until accounts exist (#53) the links lead straight into the app; with #53 they will lead to signing up / in, and a signed-in user will skip the page. The page lives in the app shell next to `NotFound` (it belongs to no feature scope) and is lazy loaded with `loadComponent`, so `main` doesn't grow (its chunk is 2.3 kB). The header's « Marmite » drawing became an `app-logo` component, shared by the header and the page. The installed PWA keeps opening on the recipes: the manifest's `start_url` is now `./recipes`, and its `id` stays `./`, so browsers treat the new manifest as an update of the installed app, not a new one ([MDN `id`](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/id): "Browsers will treat this new manifest as an update to the existing app because the `id` values match"). Checked in both languages at 390 and 1280 px: one `h1`, headings in order, no horizontal scroll, the main link opens the recipes.
 - 2026-10-27 — **Screenshots retaken** (#176), same method as #160. The demo database got the shopping lists migration (`dotnet ef database update` with the `Release` configuration, so the developer's running API keeps its `Debug` files, and outside the Development environment, so without the French demo lists), then English lists created through the API. New row in the gallery: the « Add to list » dialog, and three phone screens (the lists, a list's items to buy, the checked items in the cart).
@@ -589,6 +655,12 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
 - Next step: …
 - Open questions: …
 -->
+
+#### 2026-12-11 — Architecture diagrams
+
+- In review: #210 two Mermaid diagrams in §4 (from the code to production, inside the app) and the production URL in the README.
+- Learned: Mermaid flowcharts on GitHub, and why a subgraph loses its direction when its nodes link outside it.
+- Next step: the environments (#183) and the automatic deployment (#184).
 
 #### 2026-12-10 — First deployment
 

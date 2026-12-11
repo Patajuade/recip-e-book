@@ -20,6 +20,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
     public DbSet<Recipe> Recipes { get; set; }
     public DbSet<Tag> Tags { get; set; }
     public DbSet<ShoppingList> ShoppingLists { get; set; }
+    public DbSet<MealMoment> MealMoments { get; set; }
+    public DbSet<PlanEntry> PlanEntries { get; set; }
 
     // Read by the query filters at each query (EF Core parameterizes context members).
     private string? CurrentUserId => currentUser.Id;
@@ -36,5 +38,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
             OwnerFilter, r => r.OwnerId != null && r.OwnerId == CurrentUserId);
         modelBuilder.Entity<ShoppingList>().HasQueryFilter(
             OwnerFilter, l => l.OwnerId != null && l.OwnerId == CurrentUserId);
+        modelBuilder.Entity<MealMoment>().HasQueryFilter(OwnerFilter, m => m.OwnerId == CurrentUserId);
+        modelBuilder.Entity<PlanEntry>().HasQueryFilter(OwnerFilter, e => e.OwnerId == CurrentUserId);
     }
 }

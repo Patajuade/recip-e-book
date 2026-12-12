@@ -358,8 +358,6 @@
     },
     "entry": {
       "eaten": "Mangé : {{name}}",
-      "servings": "Portions : {{count}}",
-      "eatenServings": "Portions mangées : {{count}}",
       "edit": "Modifier {{name}}",
       "remove": "Retirer {{name}}"
     },
@@ -372,10 +370,8 @@
       "error": "Impossible de charger les recettes.",
       "results": "Recettes : {{count}}",
       "noResult": "Aucune recette trouvée.",
-      "more": "Précise ta recherche pour en voir d'autres.",
-      "servings": "Portions prévues",
+      "more": "Précise ta recherche ou choisis un type de plat pour en voir d'autres.",
       "submit": "Ajouter",
-      "change": "Changer de recette",
       "failed": "Impossible d'ajouter ce repas. Réessaie dans un instant."
     },
     "edit": {

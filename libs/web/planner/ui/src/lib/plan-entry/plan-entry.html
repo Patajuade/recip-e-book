@@ -25,20 +25,7 @@
       }
     </div>
   </div>
-  <div class="flex items-center justify-end gap-1 ps-3 pe-1 pb-1">
-    <p class="flex-1 text-xs text-fg-muted">
-      @let servings = entry().servings;
-      @let eatenServings = entry().eatenServings;
-      @if (eatenServings !== null) {
-        {{
-          t('planner.entry.eatenServings', {
-            count: eatenServings | translocoDecimal,
-          })
-        }}
-      } @else if (servings !== null) {
-        {{ t('planner.entry.servings', { count: servings }) }}
-      }
-    </p>
+  <div class="flex items-center justify-end gap-1 pe-1 pb-1">
     <button
       type="button"
       class="rounded px-2 py-1 text-fg-muted hover:bg-surface-raised hover:text-fg"

@@ -1,33 +1,15 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import {
-  afterNextRender,
-  Component,
-  ElementRef,
-  inject,
-  Injector,
-  linkedSignal,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import {
-  form,
-  FormField,
-  FormRoot,
-  max,
-  min,
-  required,
-  schema,
-} from '@angular/forms/signals';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { MealPlanApi } from '@recip-e-book/web-planner-data-access';
 import { PlanEntryInput } from '@recip-e-book/web-planner-models';
 import {
-  recipeDetailResource,
+  RecipeApi,
   recipeListResource,
+  tagCatalogResource,
 } from '@recip-e-book/web-recipes-data-access';
 import { RecipeSummary } from '@recip-e-book/web-recipes-models';
-import { LabeledField } from '@recip-e-book/web-shared-ui';
 import { debounceTime, map } from 'rxjs';
 
 export interface AddEntryData {
@@ -37,24 +19,17 @@ export interface AddEntryData {
   place: string;
 }
 
-interface Servings {
-  servings: number | null;
-}
-
-// Mirrors the API rules (PlanEntryInput).
-const servingsSchema = schema<Servings>((value) => {
-  required(value.servings);
-  min(value.servings, 1);
-  max(value.servings, 100);
-});
+/** Enough to choose; more would make the user scroll instead of searching. */
+const shownRecipes = 8;
 
 /**
- * Content of the dialog that plans a meal: a search finds a recipe, then asks for its servings;
- * the typed text can also be added as it is (« pomme »). Closes with true once added.
+ * Content of the dialog that plans a meal: a click on a recipe found by the search or a course
+ * filter adds it with the recipe's servings; the typed text can also be added as it is
+ * (« pomme »). Closes with true once added.
  */
 @Component({
   selector: 'lib-add-entry',
-  imports: [TranslocoDirective, FormField, FormRoot, LabeledField],
+  imports: [TranslocoDirective],
   templateUrl: './add-entry.html',
   styleUrl: './add-entry.css',
   host: {
@@ -66,7 +41,7 @@ export class AddEntry {
   protected readonly data = inject<AddEntryData>(DIALOG_DATA);
   protected readonly dialogRef = inject<DialogRef<boolean>>(DialogRef);
   private readonly api = inject(MealPlanApi);
-  private readonly injector = inject(Injector);
+  private readonly recipeApi = inject(RecipeApi);
 
   protected readonly text = signal('');
   private readonly search = toSignal(
@@ -76,55 +51,45 @@ export class AddEntry {
     ),
     { initialValue: '' },
   );
-  // The first page only: without a search, the latest recipes.
+
+  // The API filters on one tag; the course tags are the ones that fit a meal.
+  private readonly catalog = tagCatalogResource();
+  protected readonly courses = computed(() =>
+    this.catalog.hasValue()
+      ? this.catalog
+          .value()
+          .filter((tag) => tag.category === 'course')
+          .map((tag) => tag.key)
+      : [],
+  );
+  protected readonly course = signal<string | null>(null);
+
   protected readonly recipes = recipeListResource(() => ({
     search: this.search(),
+    tag: this.course() ?? undefined,
+    limit: shownRecipes,
   }));
-
-  protected readonly chosen = signal<RecipeSummary | null>(null);
-  private readonly recipe = recipeDetailResource(() => this.chosen()?.id);
-
-  private readonly value = linkedSignal<number | undefined, Servings>({
-    // Proposes the recipe's servings once they are loaded, unless the user was faster.
-    source: () =>
-      this.recipe.hasValue() ? (this.recipe.value().servings ?? 1) : undefined,
-    computation: (recipeServings, previous) => ({
-      servings: previous?.value.servings ?? recipeServings ?? null,
-    }),
-  });
-  protected readonly servingsForm = form(this.value, servingsSchema, {
-    submission: {
-      action: async () => {
-        const recipeId = this.chosen()?.id;
-        await this.add({ recipeId, servings: this.value().servings });
-        return undefined;
-      },
-    },
-  });
 
   protected readonly adding = signal(false);
   protected readonly failed = signal(false);
 
-  private readonly searchBox =
-    viewChild<ElementRef<HTMLInputElement>>('searchBox');
-  private readonly servingsBox = viewChild('servingsBox', {
-    read: ElementRef<HTMLInputElement>,
-  });
-
-  // The focused button goes away with its step: the focus moves to the next step's field.
-  protected choose(recipe: RecipeSummary | null): void {
-    this.failed.set(false);
-    this.servingsForm().reset({ servings: null });
-    this.chosen.set(recipe);
-    afterNextRender(
-      () =>
-        (recipe ? this.servingsBox() : this.searchBox())?.nativeElement.focus(),
-      { injector: this.injector },
-    );
+  protected toggleCourse(key: string): void {
+    this.course.update((current) => (current === key ? null : key));
   }
 
-  protected async add(
-    meal: Pick<PlanEntryInput, 'recipeId' | 'name' | 'servings'>,
+  protected async addRecipe(recipe: RecipeSummary): Promise<void> {
+    await this.add(async () => {
+      const { servings } = await this.recipeApi.get(recipe.id);
+      return { recipeId: recipe.id, servings: servings ?? 1 };
+    });
+  }
+
+  protected async addFreeItem(name: string): Promise<void> {
+    await this.add(async () => ({ name }));
+  }
+
+  private async add(
+    meal: () => Promise<Pick<PlanEntryInput, 'recipeId' | 'name' | 'servings'>>,
   ): Promise<void> {
     if (this.adding()) {
       return;
@@ -136,7 +101,7 @@ export class AddEntry {
         date: this.data.day,
         momentId: this.data.momentId,
         eaten: false,
-        ...meal,
+        ...(await meal()),
       });
       this.dialogRef.close(true);
     } catch {

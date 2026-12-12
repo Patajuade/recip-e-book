@@ -358,8 +358,6 @@
     },
     "entry": {
       "eaten": "Eaten: {{name}}",
-      "servings": "Servings: {{count}}",
-      "eatenServings": "Servings eaten: {{count}}",
       "edit": "Edit {{name}}",
       "remove": "Remove {{name}}"
     },
@@ -372,10 +370,8 @@
       "error": "Couldn't load the recipes.",
       "results": "Recipes: {{count}}",
       "noResult": "No recipe found.",
-      "more": "Refine your search to see others.",
-      "servings": "Planned servings",
+      "more": "Refine your search or pick a course to see others.",
       "submit": "Add",
-      "change": "Choose another recipe",
       "failed": "Couldn't add this meal. Try again in a moment."
     },
     "edit": {

@@ -9,6 +9,9 @@
     "password": "Password",
     "tooManyAttempts": "Too many attempts. Wait a minute and try again.",
     "menu": {
+      "label": "Account and preferences",
+      "labelSignedIn": "Account and preferences: {{email}}",
+      "language": "Language",
       "signIn": "Sign in",
       "signOut": "Sign out"
     },
@@ -79,9 +82,6 @@
         "text": "Install it like an app and read the recipes and lists you've opened, even offline. In English or French, in one of 8 themes."
       }
     }
-  },
-  "languageSwitcher": {
-    "label": "Language"
   },
   "loadMore": {
     "button": "Load more",

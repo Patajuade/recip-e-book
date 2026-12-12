@@ -377,7 +377,6 @@
     "edit": {
       "title": "Edit the meal",
       "name": "Name",
-      "servings": "Planned servings",
       "eatenServings": "Servings eaten",
       "save": "Save",
       "failed": "Couldn't save this meal. Try again in a moment."

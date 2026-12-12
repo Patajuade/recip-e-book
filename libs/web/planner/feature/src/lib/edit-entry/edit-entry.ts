@@ -15,8 +15,8 @@ import { PlanEntry } from '@recip-e-book/web-planner-models';
 import { LabeledField } from '@recip-e-book/web-shared-ui';
 
 /**
- * Content of the dialog that edits an entry: its servings, the ones really eaten once it is
- * eaten, and the name of a free item. Closes with true once saved.
+ * Content of the dialog that edits an entry: the name of a free item, and the servings really
+ * eaten once it is eaten. The planned servings are kept as they are. Closes with true once saved.
  */
 @Component({
   selector: 'lib-edit-entry',
@@ -37,7 +37,6 @@ export class EditEntry {
 
   private readonly value = signal({
     name: this.entry.name,
-    servings: this.entry.servings,
     eatenServings: this.entry.eatenServings,
   });
   // Mirrors the API rules (PlanEntryInput).
@@ -46,9 +45,6 @@ export class EditEntry {
     (value) => {
       required(value.name);
       maxLength(value.name, 200);
-      required(value.servings, { when: () => this.entry.recipeId !== null });
-      min(value.servings, 1);
-      max(value.servings, 100);
       min(value.eatenServings, 0.1);
       max(value.eatenServings, 100);
     },

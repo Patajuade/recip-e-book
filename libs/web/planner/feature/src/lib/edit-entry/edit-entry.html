@@ -10,33 +10,20 @@
     </lib-labeled-field>
   }
 
-  <div class="flex flex-wrap gap-4">
+  @if (entry.eaten) {
     <lib-labeled-field
       class="w-40"
-      [label]="t('planner.edit.servings')"
-      [field]="editForm.servings"
+      [label]="t('planner.edit.eatenServings')"
+      [field]="editForm.eatenServings"
     >
       <input
         type="number"
+        step="0.5"
         class="form-control"
-        [formField]="editForm.servings"
+        [formField]="editForm.eatenServings"
       />
     </lib-labeled-field>
-    @if (entry.eaten) {
-      <lib-labeled-field
-        class="w-40"
-        [label]="t('planner.edit.eatenServings')"
-        [field]="editForm.eatenServings"
-      >
-        <input
-          type="number"
-          step="0.5"
-          class="form-control"
-          [formField]="editForm.eatenServings"
-        />
-      </lib-labeled-field>
-    }
-  </div>
+  }
 
   @if (failed()) {
     <p role="alert" class="alert-error p-3 text-sm">

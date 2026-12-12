@@ -377,7 +377,6 @@
     "edit": {
       "title": "Modifier le repas",
       "name": "Nom",
-      "servings": "Portions prévues",
       "eatenServings": "Portions mangées",
       "save": "Enregistrer",
       "failed": "Impossible d'enregistrer ce repas. Réessaie dans un instant."

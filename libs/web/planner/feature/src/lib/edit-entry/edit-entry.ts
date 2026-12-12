@@ -10,17 +10,32 @@ import {
   required,
 } from '@angular/forms/signals';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDatePipe } from '@jsverse/transloco-locale';
 import { MealPlanApi } from '@recip-e-book/web-planner-data-access';
-import { PlanEntry } from '@recip-e-book/web-planner-models';
+import { MealMoment, PlanEntry } from '@recip-e-book/web-planner-models';
 import { LabeledField } from '@recip-e-book/web-shared-ui';
 
+export interface EditEntryData {
+  entry: PlanEntry;
+  /** The days of the week shown: the entry can move to any of them. */
+  days: string[];
+  moments: MealMoment[];
+}
+
 /**
- * Content of the dialog that edits an entry: the name of a free item, and the servings really
- * eaten once it is eaten. The planned servings are kept as they are. Closes with true once saved.
+ * Content of the dialog that edits an entry: its day and moment (the keyboard way to move it),
+ * the name of a free item, and the servings really eaten once it is eaten. The planned servings
+ * are kept as they are. Closes with the saved entry.
  */
 @Component({
   selector: 'lib-edit-entry',
-  imports: [TranslocoDirective, FormField, FormRoot, LabeledField],
+  imports: [
+    TranslocoDirective,
+    TranslocoDatePipe,
+    FormField,
+    FormRoot,
+    LabeledField,
+  ],
   templateUrl: './edit-entry.html',
   styleUrl: './edit-entry.css',
   host: {
@@ -29,13 +44,23 @@ import { LabeledField } from '@recip-e-book/web-shared-ui';
   },
 })
 export class EditEntry {
-  protected readonly entry = inject<PlanEntry>(DIALOG_DATA);
-  protected readonly dialogRef = inject<DialogRef<boolean>>(DialogRef);
+  private readonly data = inject<EditEntryData>(DIALOG_DATA);
+  protected readonly entry = this.data.entry;
+  protected readonly days = this.data.days;
+  protected readonly moments = this.data.moments;
+  // An entry whose moment was deleted keeps « Autre » until it gets a moment.
+  protected readonly withoutMoment = !this.moments.some(
+    (moment) => moment.id === this.entry.momentId,
+  );
+  protected readonly dialogRef = inject<DialogRef<PlanEntry>>(DialogRef);
   private readonly api = inject(MealPlanApi);
 
   protected readonly failed = signal(false);
 
   private readonly value = signal({
+    date: this.entry.date,
+    // A select gives text: '' stands for no moment.
+    momentId: this.withoutMoment ? '' : (this.entry.momentId ?? ''),
     name: this.entry.name,
     eatenServings: this.entry.eatenServings,
   });
@@ -52,9 +77,15 @@ export class EditEntry {
       submission: {
         action: async () => {
           this.failed.set(false);
+          const { momentId, ...rest } = this.value();
+          const saved: PlanEntry = {
+            ...this.entry,
+            ...rest,
+            momentId: momentId || null,
+          };
           try {
-            await this.api.update({ ...this.entry, ...this.value() });
-            this.dialogRef.close(true);
+            await this.api.update(saved);
+            this.dialogRef.close(saved);
           } catch {
             this.failed.set(true);
           }

@@ -10,6 +10,35 @@
     </lib-labeled-field>
   }
 
+  <div class="grid gap-4 sm:grid-cols-2">
+    <lib-labeled-field [label]="t('planner.edit.day')" [field]="editForm.date">
+      <select class="form-control" [formField]="editForm.date">
+        @for (day of days; track day) {
+          <option [value]="day">
+            {{
+              day
+                | translocoDate
+                  : { weekday: 'long', day: 'numeric', month: 'long' }
+            }}
+          </option>
+        }
+      </select>
+    </lib-labeled-field>
+    <lib-labeled-field
+      [label]="t('planner.edit.moment')"
+      [field]="editForm.momentId"
+    >
+      <select class="form-control" [formField]="editForm.momentId">
+        @for (moment of moments; track moment.id) {
+          <option [value]="moment.id">{{ moment.name }}</option>
+        }
+        @if (withoutMoment) {
+          <option value="">{{ t('planner.week.noMoment') }}</option>
+        }
+      </select>
+    </lib-labeled-field>
+  </div>
+
   @if (entry.eaten) {
     <lib-labeled-field
       class="w-40"
@@ -31,7 +60,7 @@
     </p>
   }
   <div class="flex justify-end gap-2">
-    <button type="button" class="btn-ghost" (click)="dialogRef.close(false)">
+    <button type="button" class="btn-ghost" (click)="dialogRef.close()">
       {{ t('common.cancel') }}
     </button>
     <button

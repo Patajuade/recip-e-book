@@ -112,7 +112,16 @@
                 [id]="'day-' + row.day"
                 [attr.aria-current]="isToday ? 'date' : null"
               >
-                {{ dayName }}
+                <span class="md:sr-only">{{ dayName }}</span>
+                <span
+                  aria-hidden="true"
+                  class="hidden whitespace-nowrap first-letter:uppercase md:block"
+                  >{{
+                    row.day
+                      | translocoDate
+                        : { weekday: 'short', day: 'numeric', month: 'short' }
+                  }}</span
+                >
                 @if (isToday) {
                   <span class="block font-sans text-sm text-accent">{{
                     t('planner.week.today')

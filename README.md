@@ -715,7 +715,7 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
 
 #### 2026-12-12 — Week page review, commands guide
 
-- Week page (#147, PR #218), after the developer tried it: no servings on the cards, one click adds a recipe, the add dialog shows 8 recipes at most with course filters.
+- Week page (#147, PR #218), after the developer tried it: no servings on the cards, one click adds a recipe, the add dialog shows 8 recipes at most with course filters. Days on the side of the grid in short form (« Lun. 7 déc. », `Intl` short weekday and month, first letter capitalized in CSS), still read in full by screen readers.
 - In review: #219 a [commands guide](docs/commands.md) to run the project by hand (PR #220).
 - Found: the local API answered 500 to everything, sign-up included, because the PostgreSQL container had stopped (restart policy `no`). Possible later change: `restart: unless-stopped` in `compose.yaml`.
 - Next step: moving a meal (#147, second part).

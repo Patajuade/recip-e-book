@@ -16,6 +16,7 @@ const translations = {
     week: { add: 'Add: {{day}}, {{moment}}', noMoment: 'Other' },
     entry: {
       eaten: 'Eaten: {{name}}',
+      edit: 'Edit {{name}}',
       remove: 'Remove {{name}}',
     },
     add: {
@@ -143,6 +144,27 @@ describe('Week', () => {
       eaten: true,
       eatenServings: 4,
     });
+  });
+
+  it('offers to edit a recipe only once eaten, a free item always', async () => {
+    const apple: PlanEntry = {
+      ...soup,
+      id: 'apple-entry',
+      recipeId: null,
+      name: 'Apple',
+      servings: null,
+    };
+    await setup([soup, apple]);
+
+    const edit = (name: string) =>
+      element.querySelector(`[aria-label="Edit ${name}"]`);
+    expect(edit('Soup')).toBeNull();
+    expect(edit('Apple')).not.toBeNull();
+
+    eatenBox().click();
+    await requestTo('/api/plan-entries/soup-entry');
+    fixture.detectChanges();
+    expect(edit('Soup')).not.toBeNull();
   });
 
   it('shows the saved entries again when checking fails', async () => {

@@ -1,0 +1,106 @@
+<ng-container *transloco="let t">
+  <div>
+    <h2 id="add-entry-title" class="text-xl">{{ t('planner.add.title') }}</h2>
+    <p class="text-sm text-fg-muted">{{ data.place }}</p>
+  </div>
+
+  <label class="flex flex-col gap-1 text-sm font-medium">
+    {{ t('planner.add.search') }}
+    <input
+      #searchBox
+      type="search"
+      maxlength="200"
+      autocomplete="off"
+      class="form-control text-base font-normal"
+      [placeholder]="t('planner.add.placeholder')"
+      [value]="text()"
+      (input)="text.set(searchBox.value)"
+    />
+  </label>
+
+  @if (courses().length) {
+    <div
+      role="group"
+      class="flex flex-wrap gap-1"
+      [attr.aria-label]="t('tagCategories.course')"
+    >
+      @for (key of courses(); track key) {
+        <button
+          type="button"
+          class="rounded-full border px-3 py-1 text-sm"
+          [class]="
+            course() === key
+              ? 'tag-chip border-transparent'
+              : 'border-line-strong hover:bg-surface-raised'
+          "
+          data-category="course"
+          [attr.aria-pressed]="course() === key"
+          (click)="toggleCourse(key)"
+        >
+          {{ t('tags.' + key) }}
+        </button>
+      }
+    </div>
+  }
+
+  @let name = text().trim();
+  @if (name) {
+    <button
+      type="button"
+      class="btn-ghost text-start wrap-break-word"
+      [disabled]="adding()"
+      (click)="addFreeItem(name)"
+    >
+      {{ t('planner.add.freeItem', { name }) }}
+    </button>
+  }
+
+  @if (recipes.error()) {
+    <div class="alert-error">
+      <p>{{ t('planner.add.error') }}</p>
+      <button type="button" class="btn-ghost mt-2" (click)="recipes.reload()">
+        {{ t('common.retry') }}
+      </button>
+    </div>
+  } @else {
+    <p role="status" class="text-sm text-fg-muted">
+      @if (!recipes.hasValue()) {
+        {{ t('planner.add.loading') }}
+      } @else if (recipes.items().length) {
+        {{ t('planner.add.results', { count: recipes.items().length }) }}
+      } @else {
+        {{ t('planner.add.noResult') }}
+      }
+    </p>
+    <ul class="flex flex-col">
+      @for (recipe of recipes.items(); track recipe.id) {
+        <li class="border-t border-line">
+          <button
+            type="button"
+            class="min-h-11 w-full px-2 py-2 text-start wrap-break-word hover:bg-surface-raised"
+            [disabled]="adding()"
+            (click)="addRecipe(recipe)"
+          >
+            {{ recipe.title }}
+          </button>
+        </li>
+      }
+    </ul>
+    @if (recipes.hasMore()) {
+      <p class="text-sm text-fg-muted">{{ t('planner.add.more') }}</p>
+    }
+  }
+
+  @if (failed()) {
+    <p role="alert" class="alert-error p-3 text-sm">
+      {{ t('planner.add.failed') }}
+    </p>
+  }
+  <button
+    type="button"
+    class="btn-ghost self-end"
+    (click)="dialogRef.close(false)"
+  >
+    {{ t('common.cancel') }}
+  </button>
+</ng-container>

@@ -10,7 +10,7 @@
     "importHelpers": true,
     "target": "es2015",
     "module": "esnext",
-    "lib": ["es2020", "es2025.intl", "dom"],
+    "lib": ["es2020", "es2021.intl", "es2025.intl", "dom"],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
     "strict": false,
@@ -46,6 +46,16 @@
       ],
       "@recip-e-book/web-accounts-data-access": [
         "./libs/web/accounts/data-access/src/index.ts"
+      ],
+      "@recip-e-book/web-planner-feature": [
+        "./libs/web/planner/feature/src/index.ts"
+      ],
+      "@recip-e-book/web-planner-data-access": [
+        "./libs/web/planner/data-access/src/index.ts"
+      ],
+      "@recip-e-book/web-planner-ui": ["./libs/web/planner/ui/src/index.ts"],
+      "@recip-e-book/web-planner-models": [
+        "./libs/web/planner/models/src/index.ts"
       ]
     }
   },

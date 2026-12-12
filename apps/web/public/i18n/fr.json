@@ -50,6 +50,7 @@
     },
     "nav": {
       "recipes": "Recettes",
+      "planner": "Semaine",
       "shopping": "Courses"
     }
   },
@@ -340,6 +341,47 @@
     "safran": "Safran",
     "menthe": "Menthe",
     "glacier": "Glacier"
+  },
+  "planner": {
+    "week": {
+      "pageTitle": "Repas de la semaine",
+      "heading": "Repas de la semaine",
+      "weeks": "Semaines",
+      "previous": "Semaine précédente",
+      "next": "Semaine suivante",
+      "days": "Jours de la semaine",
+      "today": "Aujourd'hui",
+      "noMoment": "Autre",
+      "loading": "Chargement de la semaine…",
+      "error": "Impossible de charger la semaine.",
+      "add": "Ajouter un repas : {{day}}, {{moment}}"
+    },
+    "entry": {
+      "eaten": "Mangé : {{name}}",
+      "edit": "Modifier {{name}}",
+      "remove": "Retirer {{name}}"
+    },
+    "add": {
+      "title": "Ajouter un repas",
+      "search": "Recette ou aliment",
+      "placeholder": "ex. soupe, pomme…",
+      "freeItem": "Ajouter « {{name}} » sans recette",
+      "loading": "Recherche des recettes…",
+      "error": "Impossible de charger les recettes.",
+      "results": "Recettes : {{count}}",
+      "noResult": "Aucune recette trouvée.",
+      "more": "Précise ta recherche ou choisis un type de plat pour en voir d'autres.",
+      "submit": "Ajouter",
+      "failed": "Impossible d'ajouter ce repas. Réessaie dans un instant."
+    },
+    "edit": {
+      "title": "Modifier le repas",
+      "name": "Nom",
+      "servings": "Portions prévues",
+      "eatenServings": "Portions mangées",
+      "save": "Enregistrer",
+      "failed": "Impossible d'enregistrer ce repas. Réessaie dans un instant."
+    }
   },
   "shopping": {
     "lists": {

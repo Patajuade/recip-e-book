@@ -50,6 +50,7 @@
     },
     "nav": {
       "recipes": "Recipes",
+      "planner": "Week",
       "shopping": "Shopping"
     }
   },
@@ -340,6 +341,47 @@
     "safran": "Saffron",
     "menthe": "Mint",
     "glacier": "Glacier"
+  },
+  "planner": {
+    "week": {
+      "pageTitle": "Meals of the week",
+      "heading": "Meals of the week",
+      "weeks": "Weeks",
+      "previous": "Previous week",
+      "next": "Next week",
+      "days": "Days of the week",
+      "today": "Today",
+      "noMoment": "Other",
+      "loading": "Loading the week…",
+      "error": "Couldn't load the week.",
+      "add": "Add a meal: {{day}}, {{moment}}"
+    },
+    "entry": {
+      "eaten": "Eaten: {{name}}",
+      "edit": "Edit {{name}}",
+      "remove": "Remove {{name}}"
+    },
+    "add": {
+      "title": "Add a meal",
+      "search": "Recipe or food",
+      "placeholder": "e.g. soup, apple…",
+      "freeItem": "Add “{{name}}” without a recipe",
+      "loading": "Searching recipes…",
+      "error": "Couldn't load the recipes.",
+      "results": "Recipes: {{count}}",
+      "noResult": "No recipe found.",
+      "more": "Refine your search or pick a course to see others.",
+      "submit": "Add",
+      "failed": "Couldn't add this meal. Try again in a moment."
+    },
+    "edit": {
+      "title": "Edit the meal",
+      "name": "Name",
+      "servings": "Planned servings",
+      "eatenServings": "Servings eaten",
+      "save": "Save",
+      "failed": "Couldn't save this meal. Try again in a moment."
+    }
   },
   "shopping": {
     "lists": {

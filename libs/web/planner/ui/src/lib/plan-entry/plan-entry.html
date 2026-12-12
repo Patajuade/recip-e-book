@@ -25,19 +25,25 @@
       }
     </div>
   </div>
-  <div class="flex items-center justify-end gap-1 pe-1 pb-1">
-    <!-- Nothing to edit on a recipe not eaten yet. -->
-    @if (!entry().recipeId || entry().eaten) {
-      <button
-        type="button"
-        class="rounded px-2 py-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
-        [attr.aria-label]="t('planner.entry.edit', { name: entry().name })"
-        [title]="t('planner.entry.edit', { name: entry().name })"
-        (click)="editRequested.emit()"
-      >
-        <span aria-hidden="true">✎</span>
-      </button>
-    }
+  <div class="flex items-center gap-1 pe-1 pb-1">
+    <!-- Mouse and touch only: the edit dialog moves an entry with the keyboard. -->
+    <span
+      cdkDragHandle
+      aria-hidden="true"
+      class="flex h-8 w-11 cursor-grab touch-none items-center justify-center text-fg-muted hover:text-fg"
+      [title]="t('planner.entry.drag', { name: entry().name })"
+      >⠿</span
+    >
+    <button
+      type="button"
+      class="ms-auto rounded px-2 py-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
+      [attr.data-edit]="entry().id"
+      [attr.aria-label]="t('planner.entry.edit', { name: entry().name })"
+      [title]="t('planner.entry.edit', { name: entry().name })"
+      (click)="editRequested.emit()"
+    >
+      <span aria-hidden="true">✎</span>
+    </button>
     <button
       type="button"
       class="rounded px-2 py-1 text-fg-muted hover:bg-surface-raised hover:text-danger"

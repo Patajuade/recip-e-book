@@ -77,6 +77,7 @@
       <!-- Large screen: a row per day, a column per moment. -->
       <div class="md:overflow-x-auto">
         <div
+          cdkDropListGroup
           class="md:grid md:grid-cols-[7rem_repeat(var(--slots),minmax(9rem,1fr))]"
           [style.--slots]="plan.slots.length"
         >
@@ -131,26 +132,31 @@
               @for (slot of row.slots; track slot.id) {
                 @let slotName = slot.name ?? t('planner.week.noMoment');
                 <section
+                  cdkDropList
+                  cdkDropListElementContainer="ul"
+                  cdkDropListSortingDisabled
                   class="flex flex-col gap-2 md:border-s md:border-line md:p-2"
+                  [cdkDropListData]="{ day: row.day, momentId: slot.id }"
+                  [cdkDropListEnterPredicate]="canDrop"
+                  (cdkDropListDropped)="move($event)"
                 >
                   <h3 class="font-medium md:sr-only">{{ slotName }}</h3>
                   @if (skeleton()) {
                     <div aria-hidden="true" class="skeleton h-12"></div>
                   }
-                  @if (slot.entries.length) {
-                    <ul class="flex flex-col gap-2">
-                      @for (entry of slot.entries; track entry.id) {
-                        <li>
-                          <lib-plan-entry
-                            [entry]="entry"
-                            (eatenToggled)="toggleEaten(entry)"
-                            (editRequested)="edit(entry)"
-                            (removeRequested)="remove(entry)"
-                          />
-                        </li>
-                      }
-                    </ul>
-                  }
+                  <!-- Always there: dropping in an empty cell puts the placeholder in it. -->
+                  <ul class="flex flex-col gap-2 empty:hidden">
+                    @for (entry of slot.entries; track entry.id) {
+                      <li cdkDrag [cdkDragData]="entry">
+                        <lib-plan-entry
+                          [entry]="entry"
+                          (eatenToggled)="toggleEaten(entry)"
+                          (editRequested)="edit(entry)"
+                          (removeRequested)="remove(entry)"
+                        />
+                      </li>
+                    }
+                  </ul>
                   <button
                     type="button"
                     class="min-h-11 rounded border border-dashed border-line-strong text-fg-muted hover:bg-surface-raised hover:text-fg md:min-h-8"

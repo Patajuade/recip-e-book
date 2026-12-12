@@ -358,6 +358,7 @@
     },
     "entry": {
       "eaten": "Eaten: {{name}}",
+      "drag": "Drag to move {{name}}",
       "edit": "Edit {{name}}",
       "remove": "Remove {{name}}"
     },
@@ -376,6 +377,8 @@
     },
     "edit": {
       "title": "Edit the meal",
+      "day": "Day",
+      "moment": "Moment",
       "name": "Name",
       "eatenServings": "Servings eaten",
       "save": "Save",

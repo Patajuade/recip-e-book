@@ -1,12 +1,16 @@
+import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PlanEntry } from '@recip-e-book/web-planner-models';
 
-/** One planned recipe or free item: eaten checkbox, edit and remove buttons. */
+/**
+ * One planned recipe or free item: eaten checkbox, drag handle (for a `cdkDrag` around it),
+ * edit and remove buttons.
+ */
 @Component({
   selector: 'lib-plan-entry',
-  imports: [TranslocoDirective, RouterLink],
+  imports: [TranslocoDirective, RouterLink, CdkDragHandle],
   templateUrl: './plan-entry.html',
   styleUrl: './plan-entry.css',
   host: { class: 'block' },

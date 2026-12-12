@@ -358,6 +358,7 @@
     },
     "entry": {
       "eaten": "Mangé : {{name}}",
+      "drag": "Glisser pour déplacer {{name}}",
       "edit": "Modifier {{name}}",
       "remove": "Retirer {{name}}"
     },
@@ -376,6 +377,8 @@
     },
     "edit": {
       "title": "Modifier le repas",
+      "day": "Jour",
+      "moment": "Moment",
       "name": "Nom",
       "eatenServings": "Portions mangées",
       "save": "Enregistrer",

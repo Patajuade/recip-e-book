@@ -3,8 +3,10 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideTranslocoLocale } from '@jsverse/transloco-locale';
 import { PlanEntry } from '@recip-e-book/web-planner-models';
@@ -19,6 +21,7 @@ const translations = {
       edit: 'Edit {{name}}',
       remove: 'Remove {{name}}',
     },
+    edit: { day: 'Day', moment: 'Moment', save: 'Save' },
     add: {
       freeItem: 'Add {{name}} alone',
       failed: 'Failed',
@@ -66,7 +69,7 @@ describe('Week', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([]),
+        provideRouter([{ path: 'planner', children: [] }]),
         provideTranslocoLocale({ langToLocaleMapping: { en: 'en-US' } }),
       ],
     });
@@ -76,6 +79,7 @@ describe('Week', () => {
     element = fixture.nativeElement;
     (await requestTo('/api/meal-moments')).flush([
       { id: 'noon', name: 'Noon' },
+      { id: 'evening', name: 'Evening' },
     ]);
     (await requestTo(THIS_WEEK)).flush(entries);
     await fixture.whenStable();
@@ -146,25 +150,69 @@ describe('Week', () => {
     });
   });
 
-  it('offers to edit a recipe only once eaten, a free item always', async () => {
-    const apple: PlanEntry = {
-      ...soup,
-      id: 'apple-entry',
-      recipeId: null,
-      name: 'Apple',
-      servings: null,
-    };
-    await setup([soup, apple]);
+  it('moves an entry with the keyboard, from the edit dialog', async () => {
+    await setup();
 
-    const edit = (name: string) =>
-      element.querySelector(`[aria-label="Edit ${name}"]`);
-    expect(edit('Soup')).toBeNull();
-    expect(edit('Apple')).not.toBeNull();
+    byLabel('Edit Soup', element).click();
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll('lib-edit-entry select')).toHaveLength(
+        2,
+      ),
+    );
+    const [day, moment] = [
+      ...document.querySelectorAll<HTMLSelectElement>('lib-edit-entry select'),
+    ];
+    expect([day.value, moment.value]).toEqual(['2026-12-16', 'noon']);
+    day.value = '2026-12-17';
+    day.dispatchEvent(new Event('input'));
+    moment.value = 'evening';
+    moment.dispatchEvent(new Event('input'));
+    button('Save').click();
+    const request = await requestTo('/api/plan-entries/soup-entry');
 
-    eatenBox().click();
-    await requestTo('/api/plan-entries/soup-entry');
-    fixture.detectChanges();
-    expect(edit('Soup')).not.toBeNull();
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toMatchObject({
+      date: '2026-12-17',
+      momentId: 'evening',
+      name: 'Soup',
+    });
+    request.flush(null);
+    (await requestTo(THIS_WEEK)).flush([
+      { ...soup, date: '2026-12-17', momentId: 'evening' },
+    ]);
+
+    // The moved entry's edit button gets the focus back; a phone shows its new day.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(document.activeElement?.getAttribute('aria-label')).toBe(
+        'Edit Soup',
+      );
+    });
+    expect(TestBed.inject(Router).url).toBe('/planner?day=2026-12-17');
+  });
+
+  it('moves an entry dropped on another day and moment, at once', async () => {
+    await setup();
+
+    const target = fixture.debugElement
+      .queryAll(By.directive(CdkDropList))
+      .map((cell) => cell.injector.get(CdkDropList))
+      .find(
+        (list) =>
+          list.data.day === '2026-12-17' && list.data.momentId === 'evening',
+      ) as CdkDropList;
+    target.dropped.emit({
+      container: target,
+      item: { data: soup },
+    } as unknown as CdkDragDrop<unknown>);
+    const request = await requestTo('/api/plan-entries/soup-entry');
+
+    expect(request.request.body).toMatchObject({
+      date: '2026-12-17',
+      momentId: 'evening',
+    });
+    const cell = target.element.nativeElement as HTMLElement;
+    expect(cell.querySelector('lib-plan-entry')?.textContent).toContain('Soup');
   });
 
   it('shows the saved entries again when checking fails', async () => {

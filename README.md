@@ -968,6 +968,8 @@ If you're a Claude agent picking up this project:
 
 _(To be completed along the phases: check project names with `nx show projects`.)_
 
+The [commands guide](docs/commands.md) explains these commands: what each tool does, the everyday routines and what to check when something breaks.
+
 ```bash
 # Toolchain (pinned in the repo: .nvmrc → Node 24, global.json → .NET SDK 10, .config/dotnet-tools.json → dotnet-ef)
 fnm use                                 # switch to the Node version from .nvmrc (automatic on cd in a profile-enabled shell)

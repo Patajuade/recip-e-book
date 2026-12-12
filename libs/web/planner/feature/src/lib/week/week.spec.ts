@@ -16,17 +16,23 @@ const translations = {
     week: { add: 'Add: {{day}}, {{moment}}', noMoment: 'Other' },
     entry: {
       eaten: 'Eaten: {{name}}',
-      servings: 'Servings: {{count}}',
-      eatenServings: 'Servings eaten: {{count}}',
       remove: 'Remove {{name}}',
     },
     add: {
       freeItem: 'Add {{name}} alone',
-      servings: 'Servings',
-      submit: 'Add',
       failed: 'Failed',
     },
   },
+  tagCategories: { course: 'Course' },
+  tags: { soup: 'Soups', dessert: 'Desserts' },
+};
+
+const RECIPES = '/api/recipes?limit=8';
+const soupRecipe = {
+  id: 'soup',
+  title: 'Soup',
+  totalTimeMinutes: null,
+  tags: [],
 };
 
 const soup: PlanEntry = {
@@ -127,7 +133,6 @@ describe('Week', () => {
     const request = await requestTo('/api/plan-entries/soup-entry');
 
     expect(eatenBox().checked).toBe(true);
-    expect(element.textContent).toContain('Servings eaten: 4');
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({
       date: '2026-12-16',
@@ -170,7 +175,7 @@ describe('Week', () => {
     await setup([]);
 
     byLabel('Add: Monday, December 14, Noon').click();
-    (await requestTo('/api/recipes')).flush({ items: [], nextCursor: null });
+    (await requestTo(RECIPES)).flush({ items: [], nextCursor: null });
     const search = document.querySelector(
       'lib-add-entry input',
     ) as HTMLInputElement;
@@ -192,26 +197,13 @@ describe('Week', () => {
     );
   });
 
-  it("adds a recipe, proposing the recipe's servings", async () => {
+  it("adds a recipe in one click, with the recipe's servings", async () => {
     await setup([]);
 
     byLabel('Add: Monday, December 14, Noon').click();
-    (await requestTo('/api/recipes')).flush({
-      items: [{ id: 'soup', title: 'Soup', totalTimeMinutes: null, tags: [] }],
-      nextCursor: null,
-    });
+    (await requestTo(RECIPES)).flush({ items: [soupRecipe], nextCursor: null });
     await vi.waitFor(() => button('Soup').click());
     (await requestTo('/api/recipes/soup')).flush({ id: 'soup', servings: 6 });
-    await vi.waitFor(() =>
-      expect(
-        (
-          document.querySelector(
-            'lib-add-entry input[type=number]',
-          ) as HTMLInputElement
-        ).value,
-      ).toBe('6'),
-    );
-    button('Add').click();
     const request = await requestTo('/api/plan-entries');
 
     expect(request.request.body).toEqual({
@@ -221,5 +213,27 @@ describe('Week', () => {
       servings: 6,
       eaten: false,
     });
+  });
+
+  it('filters the recipes by course, one course at a time', async () => {
+    await setup([]);
+
+    byLabel('Add: Monday, December 14, Noon').click();
+    (await requestTo('/api/tags')).flush([
+      { key: 'soup', category: 'course' },
+      { key: 'dessert', category: 'course' },
+      { key: 'vegan', category: 'diet' },
+    ]);
+    await vi.waitFor(() => button('Soups').click());
+    (await requestTo('/api/recipes?tag=soup&limit=8')).flush({
+      items: [soupRecipe],
+      nextCursor: null,
+    });
+
+    expect(button('Soups').getAttribute('aria-pressed')).toBe('true');
+    expect(document.body.textContent).not.toContain('vegan');
+    button('Soups').click();
+    await requestTo(RECIPES);
+    expect(button('Soups').getAttribute('aria-pressed')).toBe('false');
   });
 });

@@ -9,6 +9,9 @@
     "password": "Mot de passe",
     "tooManyAttempts": "Trop de tentatives. Attends une minute et réessaie.",
     "menu": {
+      "label": "Compte et préférences",
+      "labelSignedIn": "Compte et préférences : {{email}}",
+      "language": "Langue",
       "signIn": "Se connecter",
       "signOut": "Se déconnecter"
     },
@@ -79,9 +82,6 @@
         "text": "Installe-la comme une app et relis les recettes et listes déjà ouvertes, même hors ligne. En français ou en anglais, dans l'un des 8 thèmes."
       }
     }
-  },
-  "languageSwitcher": {
-    "label": "Langue"
   },
   "loadMore": {
     "button": "Charger plus",

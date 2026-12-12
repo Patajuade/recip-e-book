@@ -1,22 +1,110 @@
 <ng-container *transloco="let t">
-  @if (session.email(); as email) {
-    <span
-      class="hidden max-w-48 truncate text-sm text-fg-muted sm:inline"
-      [title]="email"
-      >{{ email }}</span
+  @let email = session.email();
+  <button
+    type="button"
+    class="flex size-10 items-center justify-center rounded-full text-fg-muted hover:bg-surface-raised hover:text-fg aria-expanded:bg-surface-raised aria-expanded:text-fg"
+    [cdkMenuTriggerFor]="menu"
+    [attr.aria-label]="
+      email
+        ? t('accounts.menu.labelSignedIn', { email })
+        : t('accounts.menu.label')
+    "
+    [title]="
+      email
+        ? t('accounts.menu.labelSignedIn', { email })
+        : t('accounts.menu.label')
+    "
+  >
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      class="size-6"
     >
-    <button
-      type="button"
-      class="rounded px-3 py-2 text-sm whitespace-nowrap text-fg-muted hover:bg-surface-raised hover:text-fg"
-      (click)="signOut()"
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+    </svg>
+  </button>
+
+  <ng-template #menu>
+    <div
+      cdkMenu
+      class="flex w-64 flex-col gap-1 rounded-lg border border-line bg-surface p-2 shadow-xl"
     >
-      {{ t('accounts.menu.signOut') }}
-    </button>
-  } @else if (session.known()) {
-    <a
-      routerLink="/account/sign-in"
-      class="rounded px-3 py-2 text-sm whitespace-nowrap text-fg-muted hover:bg-surface-raised hover:text-fg"
-      >{{ t('accounts.menu.signIn') }}</a
-    >
-  }
+      @if (email) {
+        <!-- Also in the button's label, for screen readers. -->
+        <p
+          aria-hidden="true"
+          class="truncate px-2 pt-1 pb-2 text-sm text-fg-muted"
+          [title]="email"
+        >
+          {{ email }}
+        </p>
+        <hr class="mb-1 border-line" />
+      }
+
+      <p aria-hidden="true" class="px-2 pt-1 text-xs text-fg-muted">
+        {{ t('accounts.menu.language') }}
+      </p>
+      <div cdkMenuGroup [attr.aria-label]="t('accounts.menu.language')">
+        @for (language of languages; track language.id) {
+          <button
+            type="button"
+            cdkMenuItemRadio
+            class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-surface-raised"
+            [attr.lang]="language.id"
+            [cdkMenuItemChecked]="language.id === activeLang()"
+            (cdkMenuItemTriggered)="selectLanguage(language.id)"
+          >
+            {{ language.label }}
+            @if (language.id === activeLang()) {
+              <span aria-hidden="true" class="ml-auto">✓</span>
+            }
+          </button>
+        }
+      </div>
+
+      <hr class="my-1 border-line" />
+
+      <button
+        type="button"
+        cdkMenuItem
+        class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-surface-raised aria-expanded:bg-surface-raised"
+        appOpenOnClick
+        [cdkMenuTriggerFor]="themeMenu"
+        [cdkMenuPosition]="themePositions"
+      >
+        <span aria-hidden="true" class="size-3 rounded-full bg-accent"></span>
+        {{ t('themePicker.label') }}
+        <span aria-hidden="true" class="ml-auto">›</span>
+      </button>
+
+      @if (email) {
+        <hr class="my-1 border-line" />
+        <button
+          type="button"
+          cdkMenuItem
+          class="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-surface-raised"
+          (cdkMenuItemTriggered)="signOut()"
+        >
+          {{ t('accounts.menu.signOut') }}
+        </button>
+      } @else if (session.known()) {
+        <hr class="my-1 border-line" />
+        <a
+          cdkMenuItem
+          routerLink="/account/sign-in"
+          class="block rounded px-2 py-1.5 text-sm hover:bg-surface-raised"
+          >{{ t('accounts.menu.signIn') }}</a
+        >
+      }
+    </div>
+  </ng-template>
+
+  <ng-template #themeMenu>
+    <lib-theme-menu />
+  </ng-template>
 </ng-container>

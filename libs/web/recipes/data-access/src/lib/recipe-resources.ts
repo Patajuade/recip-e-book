@@ -5,19 +5,24 @@ import { pagedResource } from '@recip-e-book/web-shared-util';
 export interface RecipeListFilters {
   search?: string;
   tag?: string;
+  /** Page size; the API's default (20) when missing. */
+  limit?: number;
 }
 
 export function recipeListResource(
   filters: () => RecipeListFilters = () => ({}),
 ) {
   return pagedResource<RecipeSummary>(() => {
-    const { search, tag } = filters();
+    const { search, tag, limit } = filters();
     const params: Record<string, string> = {};
     if (search) {
       params['search'] = search;
     }
     if (tag) {
       params['tag'] = tag;
+    }
+    if (limit) {
+      params['limit'] = String(limit);
     }
     return { url: '/api/recipes', params };
   });

@@ -7,6 +7,11 @@
     <div>
       <h1 class="text-3xl">{{ t('planner.week.heading') }}</h1>
       <p aria-live="polite" class="text-fg-muted">{{ period() }}</p>
+      <a
+        routerLink="/planner/moments"
+        class="text-sm text-fg-muted underline hover:text-fg"
+        >{{ t('planner.week.moments') }}</a
+      >
     </div>
     <nav [attr.aria-label]="t('planner.week.weeks')" class="flex gap-2">
       <a

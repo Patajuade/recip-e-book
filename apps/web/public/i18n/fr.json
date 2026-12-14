@@ -354,7 +354,8 @@
       "noMoment": "Autre",
       "loading": "Chargement de la semaine…",
       "error": "Impossible de charger la semaine.",
-      "add": "Ajouter un repas : {{day}}, {{moment}}"
+      "add": "Ajouter un repas : {{day}}, {{moment}}",
+      "moments": "Gérer les moments"
     },
     "entry": {
       "eaten": "Mangé : {{name}}",
@@ -380,6 +381,31 @@
       "eatenServings": "Portions mangées",
       "save": "Enregistrer",
       "failed": "Impossible d'enregistrer ce repas. Réessaie dans un instant."
+    },
+    "moments": {
+      "pageTitle": "Moments de la journée",
+      "heading": "Moments de la journée",
+      "intro": "Ce sont les colonnes de ta semaine. Adapte-les à tes habitudes.",
+      "newMoment": "Nouveau moment",
+      "placeholder": "ex. Goûter",
+      "create": "Ajouter",
+      "name": "Nom du moment",
+      "rename": "Renommer",
+      "renameNamed": "Renommer {{name}}",
+      "save": "Enregistrer",
+      "saveFailed": "Impossible d'enregistrer ce moment. Réessaie dans un instant.",
+      "up": "Monter {{name}}",
+      "down": "Descendre {{name}}",
+      "moved": "{{name}} : position {{position}} sur {{count}}",
+      "delete": "Supprimer",
+      "deleteNamed": "Supprimer {{name}}",
+      "deleteTitle": "Supprimer ce moment ?",
+      "deleteMessage": "« {{name}} » disparaîtra de toutes tes semaines. Les repas déjà prévus à ce moment restent à leur jour, dans une colonne « Autre ».",
+      "deleted": "Moment supprimé.",
+      "deleteFailed": "Impossible de supprimer ce moment. Réessaie dans un instant.",
+      "loading": "Chargement des moments…",
+      "error": "Impossible de charger les moments.",
+      "empty": "Aucun moment. Tu peux toujours prévoir des repas : ils iront dans une colonne « Autre »."
     }
   },
   "shopping": {

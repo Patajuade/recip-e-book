@@ -10,3 +10,6 @@ export type PlanEntry = Schemas['PlanEntryDetails'];
 
 // Write model: body of POST /api/plan-entries and PUT /api/plan-entries/{id}.
 export type PlanEntryInput = Schemas['PlanEntryInput'];
+
+// Write model: body of POST /api/meal-moments and PUT /api/meal-moments/{id}.
+export type MealMomentInput = Schemas['MealMomentInput'];

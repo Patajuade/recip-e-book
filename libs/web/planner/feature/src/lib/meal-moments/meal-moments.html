@@ -1,0 +1,157 @@
+<section *transloco="let t" class="flex flex-col gap-6">
+  <div>
+    <a routerLink="/planner" class="text-sm text-fg-muted hover:underline"
+      ><span aria-hidden="true">← </span>{{ t('planner.week.heading') }}</a
+    >
+    <h1 tabindex="-1" class="text-3xl outline-none">
+      {{ t('planner.moments.heading') }}
+    </h1>
+    <p class="text-fg-muted">{{ t('planner.moments.intro') }}</p>
+  </div>
+
+  <form [formRoot]="newMomentForm" class="flex flex-col gap-2">
+    <div class="flex flex-wrap items-start gap-2">
+      <lib-labeled-field
+        class="min-w-60 flex-1"
+        [label]="t('planner.moments.newMoment')"
+        [field]="newMomentForm.name"
+      >
+        <input
+          class="form-control"
+          [placeholder]="t('planner.moments.placeholder')"
+          [formField]="newMomentForm.name"
+        />
+      </lib-labeled-field>
+      <button
+        type="submit"
+        class="btn-accent mt-6"
+        [disabled]="newMomentForm().submitting()"
+      >
+        {{ t('planner.moments.create') }}
+      </button>
+    </div>
+    @if (createFailed()) {
+      <p role="alert" class="alert-error p-3 text-sm">
+        {{ t('planner.moments.saveFailed') }}
+      </p>
+    }
+  </form>
+
+  <p role="status" class="sr-only">{{ moved() }}</p>
+
+  <div [attr.aria-busy]="waiting()">
+    @if (waiting()) {
+      <p class="sr-only">{{ t('planner.moments.loading') }}</p>
+      @if (skeleton()) {
+        <div aria-hidden="true" class="flex flex-col gap-2">
+          @for (row of [1, 2, 3, 4]; track row) {
+            <div class="skeleton h-16"></div>
+          }
+        </div>
+      }
+    } @else if (moments.error()) {
+      <div class="alert-error">
+        <p>{{ t('planner.moments.error') }}</p>
+        <button type="button" class="btn-ghost mt-2" (click)="moments.reload()">
+          {{ t('common.retry') }}
+        </button>
+      </div>
+    } @else if (moments.hasValue()) {
+      <ol class="flex flex-col gap-2">
+        @for (moment of moments.value(); track moment.id) {
+          <li
+            class="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface p-3"
+          >
+            @if (renaming() === moment.id) {
+              <form
+                [formRoot]="renameForm"
+                class="flex flex-1 flex-wrap items-start gap-2"
+                (keydown.escape)="stopRename(moment.id)"
+              >
+                <lib-labeled-field
+                  class="min-w-60 flex-1"
+                  labelHidden
+                  [label]="t('planner.moments.name')"
+                  [field]="renameForm.name"
+                >
+                  <input
+                    data-rename-input
+                    class="form-control"
+                    [formField]="renameForm.name"
+                  />
+                </lib-labeled-field>
+                <button
+                  type="submit"
+                  class="btn-primary"
+                  [disabled]="renameForm().submitting()"
+                >
+                  {{ t('planner.moments.save') }}
+                </button>
+                <button
+                  type="button"
+                  class="btn-ghost"
+                  (click)="stopRename(moment.id)"
+                >
+                  {{ t('common.cancel') }}
+                </button>
+                @if (renameFailed()) {
+                  <p role="alert" class="alert-error basis-full p-3 text-sm">
+                    {{ t('planner.moments.saveFailed') }}
+                  </p>
+                }
+              </form>
+            } @else {
+              <button
+                type="button"
+                class="btn-ghost"
+                data-offset="-1"
+                [attr.data-move]="moment.id"
+                [attr.aria-label]="t('planner.moments.up', moment)"
+                [title]="t('planner.moments.up', moment)"
+                [disabled]="$first"
+                (click)="move(moment, -1)"
+              >
+                <span aria-hidden="true">↑</span>
+              </button>
+              <button
+                type="button"
+                class="btn-ghost"
+                data-offset="1"
+                [attr.data-move]="moment.id"
+                [attr.aria-label]="t('planner.moments.down', moment)"
+                [title]="t('planner.moments.down', moment)"
+                [disabled]="$last"
+                (click)="move(moment, 1)"
+              >
+                <span aria-hidden="true">↓</span>
+              </button>
+              <span
+                class="min-w-32 flex-1 px-2 font-display text-xl wrap-break-word"
+                >{{ moment.name }}</span
+              >
+              <button
+                type="button"
+                class="btn-ghost"
+                [attr.data-rename]="moment.id"
+                [attr.aria-label]="t('planner.moments.renameNamed', moment)"
+                (click)="startRename(moment)"
+              >
+                {{ t('planner.moments.rename') }}
+              </button>
+              <button
+                type="button"
+                class="btn-ghost border-danger/60 text-danger"
+                [attr.aria-label]="t('planner.moments.deleteNamed', moment)"
+                (click)="delete(moment)"
+              >
+                {{ t('planner.moments.delete') }}
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="text-fg-muted">{{ t('planner.moments.empty') }}</li>
+        }
+      </ol>
+    }
+  </div>
+</section>

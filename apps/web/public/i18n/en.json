@@ -354,7 +354,8 @@
       "noMoment": "Other",
       "loading": "Loading the week…",
       "error": "Couldn't load the week.",
-      "add": "Add a meal: {{day}}, {{moment}}"
+      "add": "Add a meal: {{day}}, {{moment}}",
+      "moments": "Manage the moments"
     },
     "entry": {
       "eaten": "Eaten: {{name}}",
@@ -380,6 +381,31 @@
       "eatenServings": "Servings eaten",
       "save": "Save",
       "failed": "Couldn't save this meal. Try again in a moment."
+    },
+    "moments": {
+      "pageTitle": "Moments of the day",
+      "heading": "Moments of the day",
+      "intro": "These are the columns of your week. Make them fit your habits.",
+      "newMoment": "New moment",
+      "placeholder": "e.g. Afternoon snack",
+      "create": "Add",
+      "name": "Name of the moment",
+      "rename": "Rename",
+      "renameNamed": "Rename {{name}}",
+      "save": "Save",
+      "saveFailed": "Couldn't save this moment. Try again in a moment.",
+      "up": "Move {{name}} up",
+      "down": "Move {{name}} down",
+      "moved": "{{name}}: position {{position}} of {{count}}",
+      "delete": "Delete",
+      "deleteNamed": "Delete {{name}}",
+      "deleteTitle": "Delete this moment?",
+      "deleteMessage": "“{{name}}” will disappear from all your weeks. Meals already planned then stay on their day, in an “Other” column.",
+      "deleted": "Moment deleted.",
+      "deleteFailed": "Couldn't delete this moment. Try again in a moment.",
+      "loading": "Loading the moments…",
+      "error": "Couldn't load the moments.",
+      "empty": "No moments. You can still plan meals: they go in an “Other” column."
     }
   },
   "shopping": {

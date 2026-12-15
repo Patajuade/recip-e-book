@@ -343,38 +343,39 @@ Modeling choices (2026-10-18, from the EF Core docs):
 
 ### REST endpoints (`/api` prefix)
 
-| Method   | Route                                      | Description                                                                            |
-| -------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `GET`    | `/api/recipes?search=&tag=&limit=&cursor=` | A page of summaries (id, title, tags, total time), most recently updated first         |
-| `GET`    | `/api/recipes/{id}`                        | Full details                                                                           |
-| `POST`   | `/api/recipes`                             | Create → `201 Created` + `Location`                                                    |
-| `PUT`    | `/api/recipes/{id}`                        | Full replace (ingredients/steps included)                                              |
-| `DELETE` | `/api/recipes/{id}`                        | Delete → `204 No Content`                                                              |
-| `GET`    | `/api/tags`                                | Tag catalog (key, category) for the tag picker                                         |
-| `GET`    | `/api/shopping-lists?limit=&cursor=`       | A page of lists (id, name, item and checked counts), most recently updated first       |
-| `GET`    | `/api/shopping-lists/{id}`                 | One list with its items (and the recipe each was copied from)                          |
-| `POST`   | `/api/shopping-lists`                      | Create a list → `201 Created` + `Location`                                             |
-| `PUT`    | `/api/shopping-lists/{id}`                 | Rename a list                                                                          |
-| `DELETE` | `/api/shopping-lists/{id}`                 | Delete a list and its items                                                            |
-| `POST`   | `/api/shopping-lists/{id}/items`           | Add a free item → `201 Created` with its id                                            |
-| `PUT`    | `/api/shopping-lists/{id}/items/{itemId}`  | Replace an item (name, quantity, unit, checked)                                        |
-| `DELETE` | `/api/shopping-lists/{id}/items/{itemId}`  | Remove an item                                                                         |
-| `DELETE` | `/api/shopping-lists/{id}/checked-items`   | Remove the checked items                                                               |
-| `POST`   | `/api/shopping-lists/{id}/recipes`         | Copy a recipe's ingredients (optionally scaled to servings) → `200` with the count     |
-| `GET`    | `/api/meal-moments`                        | The user's moments, in the order of the day                                            |
-| `POST`   | `/api/meal-moments`                        | Add a moment at the end → `201 Created` with its id                                    |
-| `PUT`    | `/api/meal-moments/{id}`                   | Rename a moment                                                                        |
-| `PUT`    | `/api/meal-moments/order`                  | Reorder the moments: all their ids, in the new order                                   |
-| `DELETE` | `/api/meal-moments/{id}`                   | Delete a moment; its entries stay, without a moment                                    |
-| `GET`    | `/api/plan-entries?from=&to=`              | The entries of a period, both days included (31 days at most)                          |
-| `POST`   | `/api/plan-entries`                        | Plan a recipe or a free item → `201 Created` with its id                               |
-| `PUT`    | `/api/plan-entries/{id}`                   | Replace an entry: move it, change its servings, check it as eaten                      |
-| `DELETE` | `/api/plan-entries/{id}`                   | Remove an entry                                                                        |
-| `GET`    | `/api/auth/session`                        | Signed-in email (or null), whether registration is open; writes the antiforgery cookie |
-| `POST`   | `/api/auth/register`                       | Create an account and sign in → `204`; `403` while registration is closed              |
-| `POST`   | `/api/auth/login`                          | Sign in → `204`; `401` with one generic message                                        |
-| `POST`   | `/api/auth/logout`                         | Sign out → `204`                                                                       |
-| `GET`    | `/health`                                  | Healthcheck                                                                            |
+| Method   | Route                                      | Description                                                                                 |
+| -------- | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/recipes?search=&tag=&limit=&cursor=` | A page of summaries (id, title, tags, total time), most recently updated first              |
+| `GET`    | `/api/recipes/{id}`                        | Full details                                                                                |
+| `POST`   | `/api/recipes`                             | Create → `201 Created` + `Location`                                                         |
+| `PUT`    | `/api/recipes/{id}`                        | Full replace (ingredients/steps included)                                                   |
+| `DELETE` | `/api/recipes/{id}`                        | Delete → `204 No Content`                                                                   |
+| `GET`    | `/api/tags`                                | Tag catalog (key, category) for the tag picker                                              |
+| `GET`    | `/api/shopping-lists?limit=&cursor=`       | A page of lists (id, name, item and checked counts), most recently updated first            |
+| `GET`    | `/api/shopping-lists/{id}`                 | One list with its items (and the recipe each was copied from)                               |
+| `POST`   | `/api/shopping-lists`                      | Create a list → `201 Created` + `Location`                                                  |
+| `PUT`    | `/api/shopping-lists/{id}`                 | Rename a list                                                                               |
+| `DELETE` | `/api/shopping-lists/{id}`                 | Delete a list and its items                                                                 |
+| `POST`   | `/api/shopping-lists/{id}/items`           | Add a free item → `201 Created` with its id                                                 |
+| `PUT`    | `/api/shopping-lists/{id}/items/{itemId}`  | Replace an item (name, quantity, unit, checked)                                             |
+| `DELETE` | `/api/shopping-lists/{id}/items/{itemId}`  | Remove an item                                                                              |
+| `DELETE` | `/api/shopping-lists/{id}/checked-items`   | Remove the checked items                                                                    |
+| `POST`   | `/api/shopping-lists/{id}/recipes`         | Copy a recipe's ingredients (optionally scaled to servings) → `200` with the count          |
+| `POST`   | `/api/shopping-lists/{id}/recipes/batch`   | Copy several recipes at once, each for its own servings, all or nothing → `200`             |
+| `GET`    | `/api/meal-moments`                        | The user's moments, in the order of the day                                                 |
+| `POST`   | `/api/meal-moments`                        | Add a moment at the end → `201 Created` with its id                                         |
+| `PUT`    | `/api/meal-moments/{id}`                   | Rename a moment                                                                             |
+| `PUT`    | `/api/meal-moments/order`                  | Reorder the moments: all their ids, in the new order                                        |
+| `DELETE` | `/api/meal-moments/{id}`                   | Delete a moment; its entries stay, without a moment                                         |
+| `GET`    | `/api/plan-entries?from=&to=`              | The entries of a period, both days included (31 days at most), with their recipe's servings |
+| `POST`   | `/api/plan-entries`                        | Plan a recipe or a free item → `201 Created` with its id                                    |
+| `PUT`    | `/api/plan-entries/{id}`                   | Replace an entry: move it, change its servings, check it as eaten                           |
+| `DELETE` | `/api/plan-entries/{id}`                   | Remove an entry                                                                             |
+| `GET`    | `/api/auth/session`                        | Signed-in email (or null), whether registration is open; writes the antiforgery cookie      |
+| `POST`   | `/api/auth/register`                       | Create an account and sign in → `204`; `403` while registration is closed                   |
+| `POST`   | `/api/auth/login`                          | Sign in → `204`; `401` with one generic message                                             |
+| `POST`   | `/api/auth/logout`                         | Sign out → `204`                                                                            |
+| `GET`    | `/health`                                  | Healthcheck                                                                                 |
 
 Every `/api` endpoint but `/api/auth` needs a signed-in user (`401` otherwise) and only reaches that user's data: another user's recipe or list is a `404`. Every write sends the antiforgery token (`X-XSRF-TOKEN`), or gets a `400`.
 
@@ -478,7 +479,7 @@ Added on 2026-10-24 at the developer's request.
 Added on 2026-10-25 at the developer's request, with phases 13 and 14.
 
 - Meal moments defined by the user (a default set to rename, reorder or delete), a week of plan entries (a recipe with servings, or a free item), entries checked as eaten with the eaten servings (#146, done: the API; #147, done: the week page, without moving a meal; #148, done: managing the moments).
-- The week's shopping list from the planned recipes (#149).
+- The week's shopping list from the planned recipes (#149, done: each recipe once, for the servings to cook).
 - **Validation**: plan a week on the phone, check the meals eaten, shop for the week.
 
 ### Phase 13 — Foods & structured ingredients
@@ -672,6 +673,7 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
   - **Two portal traps**, the reason the first attempt was deleted: although France Central was selected, the resource group, the environment and the app all landed in Australia East, a quarter of a second away from the database (cause not found: check the region of each resource after creating it), and the portal writes its default health probes into the app with the target port of the moment: created with 8000, the probes stayed on 8000 after the ingress moved to 8080, so every replica was killed as "Container crashing" with an empty console log. Created with the CLI, the app has no stored probes and gets the defaults on the ingress port ([health probes](https://learn.microsoft.com/en-us/azure/container-apps/health-probes)).
   - At start-up the logs show `Cannot load library libgssapi_krb5.so.2`: Npgsql looks for Kerberos (GSSAPI) support, which the `aspnet` image doesn't include and the app doesn't use; the connection goes on with a password.
 - 2026-12-12 — **Account menu** (#221, developer's request: the header was crowded). The theme, the languages, the email and « Se déconnecter » move behind one account icon at the end of the header, built with [CDK Menu](https://material.angular.dev/cdk/menu/overview) like the theme picker before it: the languages are `menuitemradio` items, the theme a submenu (`lib-theme-menu`, the former picker without its own button), then « Se déconnecter », or « Se connecter » for a visitor. The button's label includes the email, since screen readers in a menu only read its items. While the session is unknown (offline), only the language and the theme show. Two CDK details: a submenu opens beside its item, so on a phone, with no room on either side, `cdkMenuPosition` adds the positions below the item; and the CDK opens a submenu when the mouse enters its item and **toggles** it on click, so hovering then clicking « Thème » closed it. A small directive (`appOpenOnClick`) opens it again after the click, as Angular Material's submenus do; a tap on a phone already worked, since the CDK ignores hovering after a touch. The `LanguageSwitcher` component is removed.
+- 2026-12-15 — **The week's shopping list** (#149). « Faire la liste de courses » on the week page opens a CDK dialog, built like the recipe's « Ajouter à une liste de courses » (#142): the days to shop for (from today on in the current week, the whole week otherwise), then **each planned recipe once**, with how many meals it is planned for and the servings to cook, prefilled with the recipe's own. The planned servings are never added up: soup on two evenings is cooked once (developer's decision in #147, then « les portions de la recette » as the default). Meals already eaten don't count; free items (« pomme ») and deleted recipes have nothing to copy and are named as not added. Then an existing list or a new one, named after the week (« Semaine du 14 décembre »). **API:** `POST /api/shopping-lists/{id}/recipes/batch` copies several recipes in one `SaveChanges`, all or nothing: with one request per recipe, a failure halfway would leave half of the week in the list and a retry would copy that half twice. The copy itself is shared with `POST …/recipes`; 1 to 100 recipes (`[Length]` on the list), and an unknown or another user's recipe is a 400 with nothing added (the owner filter hides it, as for one recipe). `GET /api/plan-entries` now gives each entry its recipe's servings (`RecipeServings`), so the dialog needs no request per recipe; `MealPlanApi.update` now sends only the fields of `PlanEntryInput`, not the read-only ones it read. **Signal Forms:** the recipes are an array field with `applyEach`; a recipe with no meal on the chosen days is `hidden`, and a hidden field doesn't count for the form's validity (`FieldState.hidden` doc comment), so its servings can't block the submission; servings are `disabled` while the recipe is unchecked. Browser test (headless Chrome, throwaway database, three runs): default days, one line per recipe, the eaten meal and the past day left out, days added and removed, soup for 8 (6 carrots instead of 3), a simulated server failure then a plain retry (one list created, items copied once, in order), the link to the list, no recipe checked (message, nothing sent), Escape, and a 390 px phone without horizontal scrolling. Not tested on a real phone.
 - 2026-12-14 — **Managing the meal moments** (#148). `/planner/moments`, linked from the week page (« Gérer les moments »): add, rename inline, delete after a confirmation that says where the meals go (they stay on their day, in « Autre »), like the shopping lists page. The order changes with ↑ and ↓ buttons rather than drag and drop, after the failure of moving a meal; they also work with the keyboard. The screen changes at once and each `PUT /api/meal-moments/order` waits for the previous one: every request holds the whole order, so two in parallel could arrive reversed and save the older one. Moving a row in the DOM takes the focus away, so it is put back on the same arrow, or the other one at either end, and a status message gives the new position to screen readers. Browser test: every moment to every position with quick clicks, the order on screen and the saved one compared each time.
 - 2026-12-12 — **No moving a meal** (#147, developer's decision after trying it). Dragging a card to another cell (CDK drag and drop from a handle) and « Jour » / « Moment » selects in the edit dialog were built (PR #223, closed without merging, branch `feat/147-move-meal` kept), but drops were unreliable: some cells took the card, others didn't. The browser test had covered a single drop with the mouse and one with a finger, which hid it. The cause wasn't looked for. A meal planned in the wrong place is removed, then added again where it belongs. The API still accepts another date or moment in `PUT /api/plan-entries/{id}`, should the idea come back.
 - 2026-12-11 — **Week page** (#147; moving a meal was then dropped, see below). New Nx scope `planner`, lazy route `/planner?day=YYYY-MM-DD`: the day in the URL gives the week and, on a phone, the day shown, so the back button, a reload and a shared link work; a missing or invalid day means today. Weeks start on Monday (ISO 8601). Large screens: one row per day, one column per moment, so seven days never squeeze the columns; phones: one day at a time with a tab per day. Both use the same HTML, aligned with [CSS subgrid](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Subgrid). Days are handled as `YYYY-MM-DD` text, like the API's `DateOnly`, and never as an instant that a time zone could move to the day before. Adding a meal (reworked after the developer tried it): one click on a recipe adds it with the recipe's servings (1 when it has none), and the planned servings appear nowhere: the developer's point is that servings matter when shopping, not when planning (soup two evenings in a row is « soupe » twice). So **#149 must not add up the planned servings** of each entry (that would buy twice the soup); the servings to cook are asked when making the week's shopping list. The edit dialog keeps the name of a free item and the eaten servings of an eaten meal; the edit button only shows when one of them applies. With hundreds of recipes, the dialog shows 8 at most (`limit` of `GET /api/recipes`), narrowed by the search and by one « Type de plat » filter (the course tags: the API filters on one tag); the typed text can also be added as a free item without a recipe. Checking and removing are optimistic, as on the shopping lists. Entries whose moment was deleted show in an « Autre » column, only present when needed. The date helpers and the grouping by day and moment are pure functions with unit tests. Not done: an entry is replaced as a whole by `PUT`, so two devices editing the same meal at the same time keep the last write.
@@ -715,6 +717,12 @@ Added on 2026-10-30 at the developer's request, to do **after user accounts** (#
 - Next step: …
 - Open questions: …
 -->
+
+#### 2026-12-15 — The week's shopping list
+
+- In review: #149 the week's shopping list, each recipe once for the servings to cook (default: the recipe's own).
+- Merged: #148 manage the meal moments (PR #225).
+- Next step: the Phase 12 validation on a phone (plan a week, check the meals eaten, shop for the week), then Phase 13.
 
 #### 2026-12-14 — Meal moments
 

@@ -15,8 +15,19 @@ export class MealPlanApi {
   }
 
   /** Replaces the whole entry: start from the one that was read. */
-  async update({ id, ...entry }: PlanEntry): Promise<void> {
-    await firstValueFrom(this.http.put(url(id), entry));
+  async update(entry: PlanEntry): Promise<void> {
+    const { date, momentId, recipeId, name, servings, eaten, eatenServings } =
+      entry;
+    const input: PlanEntryInput = {
+      date,
+      momentId,
+      recipeId,
+      name,
+      servings,
+      eaten,
+      eatenServings,
+    };
+    await firstValueFrom(this.http.put(url(entry.id), input));
   }
 
   async delete(id: string): Promise<void> {

@@ -13,27 +13,34 @@
         >{{ t('planner.week.moments') }}</a
       >
     </div>
-    <nav [attr.aria-label]="t('planner.week.weeks')" class="flex gap-2">
-      <a
-        routerLink="/planner"
-        [queryParams]="{ day: previousWeek() }"
-        class="btn-ghost"
-        [attr.aria-label]="t('planner.week.previous')"
-        [title]="t('planner.week.previous')"
-        ><span aria-hidden="true">←</span></a
-      >
-      <a routerLink="/planner" class="btn-ghost">{{
-        t('planner.week.today')
-      }}</a>
-      <a
-        routerLink="/planner"
-        [queryParams]="{ day: nextWeek() }"
-        class="btn-ghost"
-        [attr.aria-label]="t('planner.week.next')"
-        [title]="t('planner.week.next')"
-        ><span aria-hidden="true">→</span></a
-      >
-    </nav>
+    <div class="flex flex-wrap gap-2">
+      @if (entries.hasValue()) {
+        <button type="button" class="btn-accent" (click)="shop()">
+          {{ t('planner.week.shop') }}
+        </button>
+      }
+      <nav [attr.aria-label]="t('planner.week.weeks')" class="flex gap-2">
+        <a
+          routerLink="/planner"
+          [queryParams]="{ day: previousWeek() }"
+          class="btn-ghost"
+          [attr.aria-label]="t('planner.week.previous')"
+          [title]="t('planner.week.previous')"
+          ><span aria-hidden="true">←</span></a
+        >
+        <a routerLink="/planner" class="btn-ghost">{{
+          t('planner.week.today')
+        }}</a>
+        <a
+          routerLink="/planner"
+          [queryParams]="{ day: nextWeek() }"
+          class="btn-ghost"
+          [attr.aria-label]="t('planner.week.next')"
+          [title]="t('planner.week.next')"
+          ><span aria-hidden="true">→</span></a
+        >
+      </nav>
+    </div>
   </header>
 
   @if (failed()) {

@@ -355,7 +355,8 @@
       "loading": "Chargement de la semaine…",
       "error": "Impossible de charger la semaine.",
       "add": "Ajouter un repas : {{day}}, {{moment}}",
-      "moments": "Gérer les moments"
+      "moments": "Gérer les moments",
+      "shop": "Faire la liste de courses"
     },
     "entry": {
       "eaten": "Mangé : {{name}}",
@@ -406,6 +407,25 @@
       "loading": "Chargement des moments…",
       "error": "Impossible de charger les moments.",
       "empty": "Aucun moment. Tu peux toujours prévoir des repas : ils iront dans une colonne « Autre »."
+    },
+    "shopping": {
+      "title": "Liste de courses de la semaine",
+      "intro": "Les ingrédients des recettes prévues seront ajoutés à la fin de la liste. Les repas déjà mangés ne comptent pas.",
+      "days": "Jours",
+      "recipes": "Recettes",
+      "recipesHint": "Une recette prévue plusieurs fois n'est ajoutée qu'une fois : indique les portions à cuisiner.",
+      "noRecipes": "Aucune recette à ajouter ces jours-là.",
+      "meals": "({{count}} repas)",
+      "servings": "portions",
+      "servingsOf": "Portions de {{name}}",
+      "withoutRecipe": "Pas ajoutés, faute de recette : {{names}}.",
+      "list": "Liste",
+      "newName": "Semaine du {{date}}",
+      "noneChosen": "Coche au moins une recette.",
+      "failed": "Impossible d'ajouter les ingrédients. Réessaie dans un instant.",
+      "add": "Ajouter à la liste",
+      "added": "{{count}} ingrédient(s) ajouté(s) à « {{name}} ».",
+      "openList": "Voir la liste"
     }
   },
   "shopping": {

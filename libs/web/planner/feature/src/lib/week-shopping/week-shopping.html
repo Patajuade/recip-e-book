@@ -1,0 +1,192 @@
+<ng-container *transloco="let t">
+  <h2 id="week-shopping-title" class="text-xl">
+    {{ t('planner.shopping.title') }}
+  </h2>
+
+  @if (added(); as outcome) {
+    <p #addedMessage tabindex="-1" class="outline-none">
+      {{
+        t('planner.shopping.added', {
+          count: outcome.count,
+          name: outcome.listName,
+        })
+      }}
+    </p>
+    <div class="flex justify-end gap-2">
+      <button type="button" class="btn-ghost" (click)="dialogRef.close()">
+        {{ t('common.close') }}
+      </button>
+      <!-- CDK closeOnNavigation only covers history navigation, not links. -->
+      <a
+        [routerLink]="['/shopping', outcome.listId]"
+        class="btn-accent"
+        (click)="dialogRef.close()"
+        >{{ t('planner.shopping.openList') }}</a
+      >
+    </div>
+  } @else if (lists.hasValue()) {
+    <form [formRoot]="shopForm" class="flex flex-col gap-5">
+      <p class="text-fg-muted">{{ t('planner.shopping.intro') }}</p>
+
+      <fieldset>
+        <legend class="mb-1 text-sm font-medium">
+          {{ t('planner.shopping.days') }}
+        </legend>
+        <div class="grid grid-cols-2 gap-x-4 sm:grid-cols-3">
+          @for (day of shopForm.days; track day) {
+            <label class="flex min-h-11 cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                class="size-5 accent-accent"
+                [formField]="day.included"
+              />
+              <span class="first-letter:uppercase">{{
+                day.day().value()
+                  | translocoDate
+                    : { weekday: 'short', day: 'numeric', month: 'short' }
+              }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset aria-describedby="week-shopping-recipes-hint">
+        <legend class="mb-1 text-sm font-medium">
+          {{ t('planner.shopping.recipes') }}
+        </legend>
+        <p id="week-shopping-recipes-hint" class="mb-2 text-xs text-fg-muted">
+          {{ t('planner.shopping.recipesHint') }}
+        </p>
+        @if (meals().size === 0) {
+          <p class="text-fg-muted">{{ t('planner.shopping.noRecipes') }}</p>
+        }
+        <ul class="flex flex-col gap-1">
+          @for (recipe of shopForm.recipes; track recipe) {
+            @if (!recipe().hidden()) {
+              @let name = recipe.name().value();
+              @let count = meals().get(recipe.recipeId().value()) ?? 0;
+              <li class="flex flex-wrap items-center justify-between gap-x-4">
+                <label
+                  class="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3"
+                >
+                  <input
+                    type="checkbox"
+                    class="size-5 shrink-0 accent-accent"
+                    [formField]="recipe.included"
+                  />
+                  <span class="min-w-0">
+                    {{ name }}
+                    @if (count > 1) {
+                      <span class="text-sm text-fg-muted">{{
+                        t('planner.shopping.meals', { count })
+                      }}</span>
+                    }
+                  </span>
+                </label>
+                <!-- Without the recipe's servings, quantities can't be scaled. -->
+                @if (recipe.recipeServings().value() !== null) {
+                  <div class="flex items-center gap-2 pb-1">
+                    <lib-labeled-field
+                      class="w-20"
+                      labelHidden
+                      [label]="t('planner.shopping.servingsOf', { name })"
+                      [field]="recipe.servings"
+                    >
+                      <input
+                        type="number"
+                        class="form-control"
+                        [formField]="recipe.servings"
+                      />
+                    </lib-labeled-field>
+                    <span aria-hidden="true" class="text-sm text-fg-muted">{{
+                      t('planner.shopping.servings')
+                    }}</span>
+                  </div>
+                }
+              </li>
+            }
+          }
+        </ul>
+        @if (withoutRecipe().length > 0) {
+          <p class="mt-2 text-sm text-fg-muted">
+            {{
+              t('planner.shopping.withoutRecipe', {
+                names: withoutRecipe().join(', '),
+              })
+            }}
+          </p>
+        }
+      </fieldset>
+
+      <fieldset class="flex flex-col gap-1">
+        <legend class="mb-1 text-sm font-medium">
+          {{ t('planner.shopping.list') }}
+        </legend>
+        @for (list of lists.items(); track list.id) {
+          <label class="flex min-h-11 cursor-pointer items-center gap-3">
+            <input
+              type="radio"
+              class="size-5 accent-accent"
+              [value]="list.id"
+              [formField]="shopForm.target"
+            />
+            {{ list.name }}
+          </label>
+        }
+        <label class="flex min-h-11 cursor-pointer items-center gap-3">
+          <input
+            type="radio"
+            class="size-5 accent-accent"
+            [value]="newList"
+            [formField]="shopForm.target"
+          />
+          {{ t('recipes.addToList.newList') }}
+        </label>
+        @if (value().target === newList) {
+          <lib-labeled-field
+            class="ml-8"
+            labelHidden
+            [label]="t('recipes.addToList.newListName')"
+            [field]="shopForm.newName"
+          >
+            <input class="form-control" [formField]="shopForm.newName" />
+          </lib-labeled-field>
+        }
+      </fieldset>
+
+      @if (noneChosen()) {
+        <p role="alert" class="alert-error p-3 text-sm">
+          {{ t('planner.shopping.noneChosen') }}
+        </p>
+      }
+      @if (failed()) {
+        <p role="alert" class="alert-error p-3 text-sm">
+          {{ t('planner.shopping.failed') }}
+        </p>
+      }
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn-ghost" (click)="dialogRef.close()">
+          {{ t('common.cancel') }}
+        </button>
+        @if (meals().size > 0) {
+          <button
+            type="submit"
+            class="btn-accent"
+            [disabled]="shopForm().submitting()"
+          >
+            {{ t('planner.shopping.add') }}
+          </button>
+        }
+      </div>
+    </form>
+  } @else if (lists.error()) {
+    <div class="alert-error">
+      <p>{{ t('shopping.lists.error') }}</p>
+      <button type="button" class="btn-ghost mt-2" (click)="lists.reload()">
+        {{ t('common.retry') }}
+      </button>
+    </div>
+  } @else {
+    <p class="text-fg-muted">{{ t('shopping.lists.loading') }}</p>
+  }
+</ng-container>

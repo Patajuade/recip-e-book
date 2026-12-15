@@ -355,7 +355,8 @@
       "loading": "Loading the week…",
       "error": "Couldn't load the week.",
       "add": "Add a meal: {{day}}, {{moment}}",
-      "moments": "Manage the moments"
+      "moments": "Manage the moments",
+      "shop": "Make the shopping list"
     },
     "entry": {
       "eaten": "Eaten: {{name}}",
@@ -406,6 +407,25 @@
       "loading": "Loading the moments…",
       "error": "Couldn't load the moments.",
       "empty": "No moments. You can still plan meals: they go in an “Other” column."
+    },
+    "shopping": {
+      "title": "Shopping list for the week",
+      "intro": "The ingredients of the planned recipes will be added at the end of the list. Meals already eaten don't count.",
+      "days": "Days",
+      "recipes": "Recipes",
+      "recipesHint": "A recipe planned several times is added once: enter the servings to cook.",
+      "noRecipes": "No recipe to add on these days.",
+      "meals": "({{count}} meals)",
+      "servings": "servings",
+      "servingsOf": "Servings of {{name}}",
+      "withoutRecipe": "Not added, as they have no recipe: {{names}}.",
+      "list": "List",
+      "newName": "Week of {{date}}",
+      "noneChosen": "Check at least one recipe.",
+      "failed": "Couldn't add the ingredients. Try again in a moment.",
+      "add": "Add to the list",
+      "added": "{{count}} ingredient(s) added to “{{name}}”.",
+      "openList": "Open the list"
     }
   },
   "shopping": {

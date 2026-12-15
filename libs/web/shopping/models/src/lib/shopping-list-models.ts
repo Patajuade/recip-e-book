@@ -10,7 +10,8 @@ export type ShoppingListDetails = Schemas['ShoppingListDetails'];
 export type ShoppingListItem = Schemas['ItemDetails'];
 export type SourceRecipe = Schemas['SourceRecipe'];
 
-// Write models: request bodies (ShoppingListInput, ShoppingListItemInput, AddRecipeInput in the API).
+// Write models: request bodies (ShoppingListInput, ShoppingListItemInput, AddRecipeInput, AddRecipesInput in the API).
 export type ShoppingListInput = Schemas['ShoppingListInput'];
 export type ShoppingListItemInput = Schemas['ShoppingListItemInput'];
 export type AddRecipeInput = Schemas['AddRecipeInput'];
+export type AddRecipesInput = Schemas['AddRecipesInput'];

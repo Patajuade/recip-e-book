@@ -14,6 +14,7 @@ const entry = (
   servings: null,
   eaten: false,
   eatenServings: null,
+  recipeServings: null,
 });
 
 const days = ['2026-12-14', '2026-12-15'];

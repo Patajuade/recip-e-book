@@ -17,6 +17,7 @@ public static class ListPlanEntries
     public const int MaxDays = 31;
 
     /// <param name="Name">The recipe's current title, or the title it had when planned once it is deleted.</param>
+    /// <param name="RecipeServings">The recipe's own servings (the default when shopping for it); null without a recipe.</param>
     public record PlanEntryDetails(
         Guid Id,
         DateOnly Date,
@@ -25,7 +26,8 @@ public static class ListPlanEntries
         string Name,
         int? Servings,
         bool Eaten,
-        decimal? EatenServings);
+        decimal? EatenServings,
+        int? RecipeServings);
 
     public static async Task<Results<Ok<List<PlanEntryDetails>>, ValidationProblem>> Handle(
         DateOnly from,
@@ -54,7 +56,8 @@ public static class ListPlanEntries
                 e.Recipe == null ? e.Name : e.Recipe.Title,
                 e.Servings,
                 e.Eaten,
-                e.EatenServings))
+                e.EatenServings,
+                e.Recipe == null ? null : e.Recipe.Servings))
             .ToListAsync(cancellationToken));
     }
 }

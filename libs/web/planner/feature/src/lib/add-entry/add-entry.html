@@ -45,14 +45,20 @@
 
   @let name = text().trim();
   @if (name) {
-    <button
-      type="button"
-      class="btn-ghost text-start wrap-break-word"
-      [disabled]="adding()"
-      (click)="addFreeItem(name)"
-    >
-      {{ t('planner.add.freeItem', { name }) }}
-    </button>
+    <div class="flex flex-col gap-1">
+      <button
+        type="button"
+        class="btn-ghost text-start wrap-break-word"
+        aria-describedby="free-item-hint"
+        [disabled]="adding()"
+        (click)="addFreeItem(name)"
+      >
+        {{ t('planner.add.freeItem', { name }) }}
+      </button>
+      <p id="free-item-hint" class="text-xs text-fg-muted">
+        {{ t('planner.add.freeItemHint') }}
+      </p>
+    </div>
   }
 
   @if (recipes.error()) {

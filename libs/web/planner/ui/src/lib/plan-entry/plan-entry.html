@@ -26,6 +26,18 @@
     </div>
   </div>
   <div class="flex items-center justify-end gap-1 pe-1 pb-1">
+    <!-- Only recipes fill the shopping list. -->
+    @if (!entry().recipeId) {
+      <a
+        routerLink="/recipes/new"
+        [queryParams]="createRecipe()"
+        class="me-auto rounded px-2 py-1 text-sm text-fg-muted underline hover:text-fg"
+        [attr.aria-label]="
+          t('planner.entry.createRecipeNamed', { name: entry().name })
+        "
+        >{{ t('planner.entry.createRecipe') }}</a
+      >
+    }
     <!-- Nothing to edit on a recipe not eaten yet. -->
     @if (!entry().recipeId || entry().eaten) {
       <button

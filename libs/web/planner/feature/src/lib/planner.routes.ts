@@ -13,4 +13,10 @@ export const plannerRoutes: Routes = [
       import('./meal-moments/meal-moments').then((m) => m.MealMoments),
     title: marker('planner.moments.pageTitle'),
   },
+  {
+    path: 'entries/:entryId/recipe',
+    loadComponent: () =>
+      import('./link-recipe/link-recipe').then((m) => m.LinkRecipe),
+    title: marker('planner.link.pageTitle'),
+  },
 ];

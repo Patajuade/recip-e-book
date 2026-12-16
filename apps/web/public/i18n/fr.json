@@ -346,6 +346,7 @@
     "week": {
       "pageTitle": "Repas de la semaine",
       "heading": "Repas de la semaine",
+      "intro": "Prévois tes repas pour en faire ta liste de courses, et coche-les au fil des jours pour garder une trace de ce que tu as mangé.",
       "weeks": "Semaines",
       "previous": "Semaine précédente",
       "next": "Semaine suivante",
@@ -361,13 +362,16 @@
     "entry": {
       "eaten": "Mangé : {{name}}",
       "edit": "Modifier {{name}}",
-      "remove": "Retirer {{name}}"
+      "remove": "Retirer {{name}}",
+      "createRecipe": "Créer la recette",
+      "createRecipeNamed": "Créer la recette « {{name}} »"
     },
     "add": {
       "title": "Ajouter un repas",
       "search": "Recette ou aliment",
       "placeholder": "ex. soupe, pomme…",
       "freeItem": "Ajouter « {{name}} » sans recette",
+      "freeItemHint": "Sans recette, il n'ira pas dans la liste de courses : tu pourras créer sa recette depuis son repas.",
       "loading": "Recherche des recettes…",
       "error": "Impossible de charger les recettes.",
       "results": "Recettes : {{count}}",
@@ -410,7 +414,7 @@
     },
     "shopping": {
       "title": "Liste de courses de la semaine",
-      "intro": "Les ingrédients des recettes prévues seront ajoutés à la fin de la liste. Les repas déjà mangés ne comptent pas.",
+      "intro": "Seules les recettes remplissent la liste : leurs ingrédients sont ajoutés à la fin. Les repas déjà mangés ne comptent pas.",
       "days": "Jours",
       "recipes": "Recettes",
       "recipesHint": "Une recette prévue plusieurs fois n'est ajoutée qu'une fois : indique les portions à cuisiner.",
@@ -418,7 +422,7 @@
       "meals": "({{count}} repas)",
       "servings": "portions",
       "servingsOf": "Portions de {{name}}",
-      "withoutRecipe": "Pas ajoutés, faute de recette : {{names}}.",
+      "withoutRecipe": "Pas ajoutés, faute de recette : {{names}}. « Créer la recette » sur leur repas les fera compter la prochaine fois.",
       "list": "Liste",
       "newName": "Semaine du {{date}}",
       "noneChosen": "Coche au moins une recette.",
@@ -426,6 +430,13 @@
       "add": "Ajouter à la liste",
       "added": "{{count}} ingrédient(s) ajouté(s) à « {{name}} ».",
       "openList": "Voir la liste"
+    },
+    "link": {
+      "pageTitle": "Ajout de la recette",
+      "heading": "Ajout de la recette",
+      "working": "La recette remplace le repas dans ta semaine…",
+      "failed": "Impossible de remplacer le repas par la recette. Réessaie dans un instant.",
+      "back": "Retour à la semaine"
     }
   },
   "shopping": {

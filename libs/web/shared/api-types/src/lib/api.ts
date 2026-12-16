@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shopping-lists/{id}/recipes/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddRecipesToShoppingList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/meal-moments": {
         parameters: {
             query?: never;
@@ -302,6 +318,9 @@ export interface components {
             /** Format: int32 */
             servings?: null | number;
         };
+        AddRecipesInput: {
+            recipes: components["schemas"]["AddRecipeInput"][];
+        };
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -375,6 +394,8 @@ export interface components {
             eaten: boolean;
             /** Format: double */
             eatenServings: null | number;
+            /** Format: int32 */
+            recipeServings: null | number;
         };
         PlanEntryInput: {
             /** Format: date */
@@ -1089,6 +1110,48 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AddRecipeInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Response"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AddRecipesToShoppingList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddRecipesInput"];
             };
         };
         responses: {

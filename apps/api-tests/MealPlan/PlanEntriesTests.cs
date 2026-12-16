@@ -30,9 +30,9 @@ public class PlanEntriesTests(RecipeBookApiFactory factory) : IClassFixture<Reci
 
         Assert.Equal(
             [
-                new PlanEntryDetails(soup, Monday, noon, recipeId, "Carrot soup", 2, false, null),
-                new PlanEntryDetails(yogurt, Monday, noon, null, "yogurt", null, false, null),
-                new PlanEntryDetails(apple, Monday.AddDays(1), null, null, "apple", null, false, null),
+                new PlanEntryDetails(soup, Monday, noon, recipeId, "Carrot soup", 2, false, null, 4),
+                new PlanEntryDetails(yogurt, Monday, noon, null, "yogurt", null, false, null, null),
+                new PlanEntryDetails(apple, Monday.AddDays(1), null, null, "apple", null, false, null, null),
             ],
             await TestMealPlan.WeekAsync(_client));
     }
@@ -97,7 +97,7 @@ public class PlanEntriesTests(RecipeBookApiFactory factory) : IClassFixture<Reci
         await _client.DeleteAsync($"/api/recipes/{recipeId}");
 
         PlanEntryDetails entry = Assert.Single(await TestMealPlan.WeekAsync(_client));
-        Assert.Equal(new PlanEntryDetails(id, Monday, null, null, "Carrot soup", 2, true, 1), entry);
+        Assert.Equal(new PlanEntryDetails(id, Monday, null, null, "Carrot soup", 2, true, 1, null), entry);
 
         // What was read can be sent back as it is.
         HttpResponseMessage response = await _client.PutAsJsonAsync($"/api/plan-entries/{id}", entry);

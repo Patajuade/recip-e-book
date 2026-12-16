@@ -69,6 +69,8 @@ public partial class OwnershipTests(RecipeBookApiFactory factory) : IClassFixtur
             await _bob.DeleteAsync($"/api/shopping-lists/{listId}/items/{itemId}"),
             await _bob.DeleteAsync($"/api/shopping-lists/{listId}/checked-items"),
             await _bob.PostAsJsonAsync($"/api/shopping-lists/{listId}/recipes", new AddRecipeInput(recipeId, null)),
+            await _bob.PostAsJsonAsync(
+                $"/api/shopping-lists/{listId}/recipes/batch", new AddRecipesInput([new AddRecipeInput(recipeId)])),
             await _bob.DeleteAsync($"/api/shopping-lists/{listId}"),
         ];
 
@@ -97,6 +99,14 @@ public partial class OwnershipTests(RecipeBookApiFactory factory) : IClassFixtur
         Assert.Equal(
             (await unknown.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Http.HttpValidationProblemDetails>())!.Errors,
             (await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Http.HttpValidationProblemDetails>())!.Errors);
+
+        // Along with one of Bob's own recipes: still refused, and nothing is added.
+        Guid bobsRecipe = await TestRecipes.CreateAsync(_bob, TestRecipes.Valid("Bob's soup"));
+        HttpResponseMessage batch = await _bob.PostAsJsonAsync(
+            $"/api/shopping-lists/{bobsList}/recipes/batch",
+            new AddRecipesInput([new AddRecipeInput(bobsRecipe), new AddRecipeInput(alicesRecipe)]));
+        Assert.Equal(HttpStatusCode.BadRequest, batch.StatusCode);
+
         GetShoppingList.ShoppingListDetails? list =
             await _bob.GetFromJsonAsync<GetShoppingList.ShoppingListDetails>($"/api/shopping-lists/{bobsList}");
         Assert.Empty(list!.Items);
@@ -169,8 +179,8 @@ public partial class OwnershipTests(RecipeBookApiFactory factory) : IClassFixtur
                     .Select(method => (method, e.RoutePattern.RawText!))),
         ];
 
-        // Recipes (5), tags (1), shopping lists (10) and meal plan (9): a new endpoint is checked as well.
-        Assert.True(endpoints.Count >= 25, $"Only {endpoints.Count} endpoints found.");
+        // Recipes (5), tags (1), shopping lists (11) and meal plan (9): a new endpoint is checked as well.
+        Assert.True(endpoints.Count >= 26, $"Only {endpoints.Count} endpoints found.");
         foreach ((string method, string route) in endpoints)
         {
             using HttpRequestMessage request = new(new HttpMethod(method), RouteParameter().Replace(route, Guid.NewGuid().ToString()));

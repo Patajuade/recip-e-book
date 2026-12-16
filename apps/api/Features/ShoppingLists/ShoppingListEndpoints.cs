@@ -24,6 +24,9 @@ public static class ShoppingListEndpoints
         lists.MapPost("/{id:guid}/recipes", AddRecipeToShoppingList.Handle)
             .WithName("AddRecipeToShoppingList")
             .ProducesValidationProblem();
+        lists.MapPost("/{id:guid}/recipes/batch", AddRecipesToShoppingList.Handle)
+            .WithName("AddRecipesToShoppingList")
+            .ProducesValidationProblem();
 
         return api;
     }

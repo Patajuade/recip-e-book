@@ -36,11 +36,8 @@ public static class AddRecipeToShoppingList
             return TypedResults.NotFound();
         }
 
-        var recipe = await db.Recipes
-            .Where(r => r.Id == input.RecipeId)
-            .Select(r => new { r.Id, r.Servings, r.Ingredients })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (recipe is null)
+        int? added = await CopyIngredientsAsync(db, list, [input], cancellationToken);
+        if (added is null)
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
@@ -48,23 +45,53 @@ public static class AddRecipeToShoppingList
             });
         }
 
-        decimal? factor = input.Servings is int wanted && recipe.Servings is int planned
-            ? (decimal)wanted / planned
-            : null;
-        int position = await AddShoppingListItem.NextPositionAsync(db, id, cancellationToken);
-        list.Items.AddRange(recipe.Ingredients.Select((ingredient, index) => new ShoppingListItem
-        {
-            Name = ingredient.Name,
-            Quantity = ingredient.Quantity is decimal quantity && factor is decimal f
-                ? Math.Round(quantity * f, 2)
-                : ingredient.Quantity,
-            Unit = ingredient.Unit,
-            Position = position + index,
-            SourceRecipeId = recipe.Id,
-        }));
-        list.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
+        return TypedResults.Ok(new Response(added.Value));
+    }
 
-        return TypedResults.Ok(new Response(recipe.Ingredients.Count));
+    /// <summary>
+    /// Adds the recipes' ingredients at the end of the list, in the given order, and returns
+    /// how many items were added; null, with nothing added, if one of the recipes doesn't exist.
+    /// The caller saves.
+    /// </summary>
+    internal static async Task<int?> CopyIngredientsAsync(
+        AppDbContext db,
+        ShoppingList list,
+        IReadOnlyCollection<AddRecipeInput> inputs,
+        CancellationToken cancellationToken)
+    {
+        Guid[] ids = [.. inputs.Select(i => i.RecipeId).Distinct()];
+        var recipes = await db.Recipes
+            .Where(r => ids.Contains(r.Id))
+            .Select(r => new { r.Id, r.Servings, r.Ingredients })
+            .ToDictionaryAsync(r => r.Id, cancellationToken);
+        if (recipes.Count != ids.Length)
+        {
+            return null;
+        }
+
+        int start = await AddShoppingListItem.NextPositionAsync(db, list.Id, cancellationToken);
+        int position = start;
+        foreach (AddRecipeInput input in inputs)
+        {
+            var recipe = recipes[input.RecipeId];
+            decimal? factor = input.Servings is int wanted && recipe.Servings is int planned
+                ? (decimal)wanted / planned
+                : null;
+            list.Items.AddRange(recipe.Ingredients.Select((ingredient, index) => new ShoppingListItem
+            {
+                Name = ingredient.Name,
+                Quantity = ingredient.Quantity is decimal quantity && factor is decimal f
+                    ? Math.Round(quantity * f, 2)
+                    : ingredient.Quantity,
+                Unit = ingredient.Unit,
+                Position = position + index,
+                SourceRecipeId = recipe.Id,
+            }));
+            position += recipe.Ingredients.Count;
+        }
+
+        list.UpdatedAt = DateTime.UtcNow;
+        return position - start;
     }
 }

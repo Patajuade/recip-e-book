@@ -744,6 +744,60 @@
         }
       }
     },
+    "/api/shopping-lists/{id}/recipes/batch": {
+      "post": {
+        "tags": [
+          "Shopping lists"
+        ],
+        "operationId": "AddRecipesToShoppingList",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRecipesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Response"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/meal-moments": {
       "get": {
         "tags": [
@@ -1095,6 +1149,20 @@
           }
         }
       },
+      "AddRecipesInput": {
+        "required": [
+          "recipes"
+        ],
+        "type": "object",
+        "properties": {
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddRecipeInput"
+            }
+          }
+        }
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -1349,7 +1417,8 @@
           "name",
           "servings",
           "eaten",
-          "eatenServings"
+          "eatenServings",
+          "recipeServings"
         ],
         "type": "object",
         "properties": {
@@ -1394,6 +1463,13 @@
               "number"
             ],
             "format": "double"
+          },
+          "recipeServings": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

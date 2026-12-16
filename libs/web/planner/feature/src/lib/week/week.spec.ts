@@ -45,6 +45,7 @@ const soup: PlanEntry = {
   servings: 4,
   eaten: false,
   eatenServings: null,
+  recipeServings: 4,
 };
 
 const THIS_WEEK = '/api/plan-entries?from=2026-12-14&to=2026-12-20';

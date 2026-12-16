@@ -15,6 +15,7 @@ import { AddEntry, AddEntryData } from '../add-entry/add-entry';
 import { addDays, isDay, mondayOf, toLocalDate, weekFrom } from '../days';
 import { EditEntry } from '../edit-entry/edit-entry';
 import { Today } from '../today';
+import { WeekShopping, WeekShoppingData } from '../week-shopping/week-shopping';
 import { planWeek } from '../week-plan';
 
 /**
@@ -101,6 +102,20 @@ export class Week {
         ariaLabelledBy: 'edit-entry-title',
       })
       .closed.subscribe((saved) => saved && this.entries.reload());
+  }
+
+  protected shop(): void {
+    if (!this.entries.hasValue()) {
+      return;
+    }
+    this.dialog.open<unknown, WeekShoppingData>(WeekShopping, {
+      data: {
+        days: this.days(),
+        entries: this.entries.value(),
+        today: this.today(),
+      },
+      ariaLabelledBy: 'week-shopping-title',
+    });
   }
 
   /**

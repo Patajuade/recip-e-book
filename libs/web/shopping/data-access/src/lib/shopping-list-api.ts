@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import {
   AddRecipeInput,
+  AddRecipesInput,
   ShoppingListInput,
   ShoppingListItemInput,
 } from '@recip-e-book/web-shopping-models';
@@ -57,6 +58,19 @@ export class ShoppingListApi {
   async addRecipe(listId: string, recipe: AddRecipeInput): Promise<number> {
     const { itemsAdded } = await firstValueFrom(
       this.http.post<{ itemsAdded: number }>(url(listId, 'recipes'), recipe),
+    );
+    return itemsAdded;
+  }
+
+  /** Several recipes at once, all or nothing. Returns how many items were added. */
+  async addRecipes(
+    listId: string,
+    recipes: AddRecipesInput['recipes'],
+  ): Promise<number> {
+    const { itemsAdded } = await firstValueFrom(
+      this.http.post<{ itemsAdded: number }>(url(listId, 'recipes', 'batch'), {
+        recipes,
+      } satisfies AddRecipesInput),
     );
     return itemsAdded;
   }

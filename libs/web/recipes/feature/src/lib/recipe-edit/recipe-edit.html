@@ -271,7 +271,9 @@
           </button>
           <a
             class="rounded px-4 py-2 text-sm text-fg-muted hover:bg-surface-raised hover:text-fg"
-            [routerLink]="id() ? ['/recipes', id()] : ['/recipes']"
+            [routerLink]="
+              returnUrl() ?? (id() ? ['/recipes', id()] : ['/recipes'])
+            "
             >{{ t('recipes.form.cancel') }}</a
           >
         </div>

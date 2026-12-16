@@ -5,10 +5,19 @@ import { firstValueFrom } from 'rxjs';
 
 const url = (id: string) => `/api/plan-entries/${encodeURIComponent(id)}`;
 
-/** Meal plan commands (writes). Reads go through meal-plan-resources.ts. */
+/** Meal plan commands (writes), and the one-off read they need. Screens read through meal-plan-resources.ts. */
 @Service()
 export class MealPlanApi {
   private readonly http = inject(HttpClient);
+
+  /** A one-off read of a day's entries, for a command that starts from one of them. */
+  entriesOn(day: string): Promise<PlanEntry[]> {
+    return firstValueFrom(
+      this.http.get<PlanEntry[]>('/api/plan-entries', {
+        params: { from: day, to: day },
+      }),
+    );
+  }
 
   async add(entry: PlanEntryInput): Promise<void> {
     await firstValueFrom(this.http.post('/api/plan-entries', entry));

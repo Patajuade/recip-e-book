@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, UrlTree } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   RecipeApi,
@@ -52,6 +52,13 @@ import { splitDurations } from '../step-durations';
 })
 export class RecipeEdit {
   readonly id = input<string>();
+  /** Query parameter of /recipes/new: the title to start from. */
+  readonly title = input<string>();
+  /**
+   * Query parameter of /recipes/new: where to go once the recipe is created, with its id as
+   * the `recipe` query parameter (the planner links it to a meal), or when cancelling.
+   */
+  readonly returnTo = input<string>();
 
   // Idle (no request) on /recipes/new, since there is no id.
   protected readonly recipe = recipeDetailResource(this.id);
@@ -68,7 +75,9 @@ export class RecipeEdit {
   });
 
   private readonly initialValue = (): RecipeFormValue =>
-    this.recipe.hasValue() ? toFormValue(this.recipe.value()) : emptyRecipe();
+    this.recipe.hasValue()
+      ? toFormValue(this.recipe.value())
+      : { ...emptyRecipe(), title: this.title()?.trim() ?? '' };
 
   // The loaded recipe once it arrives, otherwise an empty one; editable either way.
   protected readonly model = linkedSignal<RecipeFormValue>(this.initialValue);
@@ -88,6 +97,14 @@ export class RecipeEdit {
   private readonly toaster = inject(Toaster);
   private readonly transloco = inject(TranslocoService);
   private readonly confirmation = inject(Confirmation);
+
+  /** Only a path of this app: a link can't send the user to another site. */
+  protected readonly returnUrl = computed((): UrlTree | null => {
+    const url = this.returnTo();
+    return !this.id() && url && /^\/(?![/\\])/.test(url)
+      ? this.router.parseUrl(url)
+      : null;
+  });
 
   constructor() {
     // Closing the tab or reloading: only the browser's own prompt is possible here.
@@ -133,7 +150,16 @@ export class RecipeEdit {
           }
           this.saved.set(true);
           this.toaster.show(this.transloco.translate('recipes.form.saved'));
-          await this.router.navigate(['/recipes', savedId]);
+          // Parsed again: the cancel link holds the other copy.
+          const back = this.returnUrl()?.toString();
+          const next = back
+            ? this.router.parseUrl(back)
+            : this.router.createUrlTree(['/recipes', savedId]);
+          if (back) {
+            next.queryParams = { ...next.queryParams, recipe: savedId };
+          }
+          // Going back there replaces the form in the history: « back » then skips it.
+          await this.router.navigateByUrl(next, { replaceUrl: !!back });
           return undefined;
         } catch (error) {
           if (

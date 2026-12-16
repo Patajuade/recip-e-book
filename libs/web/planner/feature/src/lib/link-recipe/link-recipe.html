@@ -1,0 +1,18 @@
+<section *transloco="let t" class="flex flex-col gap-4">
+  <h1 class="text-3xl">{{ t('planner.link.heading') }}</h1>
+  @if (failed()) {
+    <div class="alert-error">
+      <p>{{ t('planner.link.failed') }}</p>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <button type="button" class="btn-ghost" (click)="link()">
+          {{ t('common.retry') }}
+        </button>
+        <a routerLink="/planner" [queryParams]="week()" class="btn-ghost">{{
+          t('planner.link.back')
+        }}</a>
+      </div>
+    </div>
+  } @else {
+    <p role="status" class="text-fg-muted">{{ t('planner.link.working') }}</p>
+  }
+</section>

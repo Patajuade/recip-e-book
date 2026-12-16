@@ -346,6 +346,7 @@
     "week": {
       "pageTitle": "Meals of the week",
       "heading": "Meals of the week",
+      "intro": "Plan your meals to make your shopping list, and check them off day by day to keep track of what you ate.",
       "weeks": "Weeks",
       "previous": "Previous week",
       "next": "Next week",
@@ -361,13 +362,16 @@
     "entry": {
       "eaten": "Eaten: {{name}}",
       "edit": "Edit {{name}}",
-      "remove": "Remove {{name}}"
+      "remove": "Remove {{name}}",
+      "createRecipe": "Create the recipe",
+      "createRecipeNamed": "Create the recipe “{{name}}”"
     },
     "add": {
       "title": "Add a meal",
       "search": "Recipe or food",
       "placeholder": "e.g. soup, apple…",
       "freeItem": "Add “{{name}}” without a recipe",
+      "freeItemHint": "Without a recipe, it won't go in the shopping list: you can create its recipe from its meal later.",
       "loading": "Searching recipes…",
       "error": "Couldn't load the recipes.",
       "results": "Recipes: {{count}}",
@@ -410,7 +414,7 @@
     },
     "shopping": {
       "title": "Shopping list for the week",
-      "intro": "The ingredients of the planned recipes will be added at the end of the list. Meals already eaten don't count.",
+      "intro": "Only recipes fill the list: their ingredients are added at the end. Meals already eaten don't count.",
       "days": "Days",
       "recipes": "Recipes",
       "recipesHint": "A recipe planned several times is added once: enter the servings to cook.",
@@ -418,7 +422,7 @@
       "meals": "({{count}} meals)",
       "servings": "servings",
       "servingsOf": "Servings of {{name}}",
-      "withoutRecipe": "Not added, as they have no recipe: {{names}}.",
+      "withoutRecipe": "Not added, as they have no recipe: {{names}}. “Create the recipe” on their meal makes them count next time.",
       "list": "List",
       "newName": "Week of {{date}}",
       "noneChosen": "Check at least one recipe.",
@@ -426,6 +430,13 @@
       "add": "Add to the list",
       "added": "{{count}} ingredient(s) added to “{{name}}”.",
       "openList": "Open the list"
+    },
+    "link": {
+      "pageTitle": "Adding the recipe",
+      "heading": "Adding the recipe",
+      "working": "The recipe is replacing the meal in your week…",
+      "failed": "Couldn't replace the meal with the recipe. Try again in a moment.",
+      "back": "Back to the week"
     }
   },
   "shopping": {

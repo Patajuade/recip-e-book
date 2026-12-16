@@ -18,6 +18,7 @@ const translations = {
       eaten: 'Eaten: {{name}}',
       edit: 'Edit {{name}}',
       remove: 'Remove {{name}}',
+      createRecipeNamed: 'Create the recipe {{name}}',
     },
     add: {
       freeItem: 'Add {{name}} alone',
@@ -166,6 +167,28 @@ describe('Week', () => {
     await requestTo('/api/plan-entries/soup-entry');
     fixture.detectChanges();
     expect(edit('Soup')).not.toBeNull();
+  });
+
+  it('offers to create the recipe of a free item, to replace it', async () => {
+    const apple: PlanEntry = {
+      ...soup,
+      id: 'apple-entry',
+      recipeId: null,
+      name: 'Apple pie',
+      servings: null,
+    };
+    await setup([soup, apple]);
+
+    expect(
+      element.querySelector('[aria-label="Create the recipe Soup"]'),
+    ).toBeNull();
+    const link = byLabel('Create the recipe Apple pie', element);
+    const url = new URL(link.getAttribute('href') ?? '', 'http://app');
+    expect(url.pathname).toBe('/recipes/new');
+    expect(url.searchParams.get('title')).toBe('Apple pie');
+    expect(url.searchParams.get('returnTo')).toBe(
+      '/planner/entries/apple-entry/recipe?day=2026-12-16',
+    );
   });
 
   it('shows the saved entries again when checking fails', async () => {
